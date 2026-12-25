@@ -29,7 +29,7 @@
        (and (= (ldb +binary32-exponent-byte+ bits)
                (ldb (byte +binary32-w+ 0) -1))
             (not (zerop (ldb +binary32-significand-byte+ bits)))
-            (= (ldb +binary32-quiet-bit-byte+ bits)
+            (/= (ldb +binary32-quiet-bit-byte+ bits)
                +float-quiet-bit-value+))))
     (double-float
      (let ((bits (double-float-bits x)))
@@ -37,7 +37,7 @@
        (and (= (ldb +binary64-exponent-byte+ bits)
                (ldb (byte +binary64-w+ 0) -1))
             (not (zerop (ldb +binary64-significand-byte+ bits)))
-            (= (ldb +binary64-quiet-bit-byte+ bits)
+            (/= (ldb +binary64-quiet-bit-byte+ bits)
                +float-quiet-bit-value+))))))
 
 ;;; FLOAT-INFINITY-P -- Public
