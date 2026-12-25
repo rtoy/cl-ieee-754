@@ -425,7 +425,7 @@
               (setf y (* y (scale-float 1f0 +binary32-emax+))
                     n (- n +binary32-emax+))
               (when (> n +binary32-emax+)
-                (setf y (* y (scale-flot 1f0 +binary32-emax+))
+                (setf y (* y (scale-float 1f0 +binary32-emax+))
                       n (- n 127))
                 (when (> n +binary32-emax+)
                   (setf n +binary32-emax+))))
