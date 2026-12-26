@@ -464,3 +464,67 @@
                 (when (< n +binary64-emin+)
                   (setf n +binary64-emin+)))))
        (* y (scale-float 1d0 n))))))
+
+(defun %unordered-p (x y)
+  "Return true if X or Y is a NaN, signaling invalid if either is a
+  signaling NaN."
+  (let ((x-nan-p (float-nan-p x))
+        (y-nan-p (float-nan-p y)))
+    (when (and x-nan-p (float-signaling-nan-p x))
+      (%signal-invalid x))
+    (when (and y-nan-p (float-signaling-nan-p y))
+      (%signal-invalid y))
+    (or x-nan-p y-nan-p)))
+
+(defun float-quiet-< (x y)
+  "Return true if X is less than Y.  Return false if either is a NaN,
+  signaling invalid only for a signaling NaN (IEEE compareQuietLess)."
+  (declare (float x y))
+  (and (not (%unordered-p x y))
+       (< x y)))
+
+(defun float-quiet-<= (x y)
+  "Return true if X is less than or equal to Y.  Return false if either
+  is a NaN, signaling invalid only for a signaling NaN (IEEE
+  compareQuietLessEqual)."
+  (declare (float x y))
+  (and (not (%unordered-p x y))
+       (<= x y)))
+
+(defun float-quiet-> (x y)
+  "Return true if X is greater than Y.  Return false if either is a
+  NaN, signaling invalid only for a signaling NaN (IEEE
+  compareQuietGreater)."
+  (declare (float x y))
+  (and (not (%unordered-p x y))
+       (> x y)))
+
+(defun float-quiet->= (x y)
+  "Return true if X is greater than or equal to Y.  Return false if
+  either is a NaN, signaling invalid only for a signaling NaN (IEEE
+  compareQuietGreaterEqual)."
+  (declare (float x y))
+  (and (not (%unordered-p x y))
+       (>= x y)))
+
+(defun float-quiet-= (x y)
+  "Return true if X equals Y.  Return false if either is a NaN,
+  signaling invalid only for a signaling NaN (IEEE
+  compareQuietEqual)."
+  (declare (float x y))
+  (and (not (%unordered-p x y))
+       (= x y)))
+
+(defun float-quiet-/= (x y)
+  "Return true if X does not equal Y.  Return true if either is a NaN,
+  signaling invalid only for a signaling NaN (IEEE
+  compareQuietNotEqual)."
+  (declare (float x y))
+  (or (%unordered-p x y)
+      (/= x y)))
+
+(defun float-quiet-unordered (x y)
+  "Return true if X or Y is a NaN, signaling invalid only for a
+  signaling NaN (IEEE compareQuietUnordered)."
+  (declare (float x y))
+  (%unordered-p x y))

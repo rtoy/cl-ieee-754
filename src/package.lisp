@@ -24,6 +24,14 @@
 	   "FLOAT-NEXT-DOWN"
            "FLOAT-NEXT-AFTER"
 	   "FLOAT-LOGB"
-	   "FLOAT-SCALB"))
+	   "FLOAT-SCALB"
+           "FLOAT-QUIET-<"
+           "FLOAT-QUIET-<="
+           "FLOAT-QUIET->"
+           "FLOAT-QUIET->="
+           "FLOAT-QUIET-="
+           "FLOAT-QUIET-/="
+           "FLOAT-QUIET-UNORDERED"
+           ))
 
    
