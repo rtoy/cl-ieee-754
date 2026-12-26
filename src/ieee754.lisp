@@ -528,3 +528,16 @@
   signaling NaN (IEEE compareQuietUnordered)."
   (declare (float x y))
   (%unordered-p x y))
+
+(defun float-round-ties-away (x)
+  (declare (float x))
+  (cond ((float-nan-p x)
+         (+ x x))
+        ((float-infinity-p x)
+         x)
+        (t
+         (let* ((tr (ftruncate x))
+                (r (- x tr)))
+           (if (>= (abs r) (float 1/2 x))
+               (+ tr (float-copy-sign (float 1 x) x))
+               tr)))))
