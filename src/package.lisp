@@ -22,6 +22,7 @@
 	   "FLOAT-COPY-SIGN"
 	   "FLOAT-NEXT-UP"
 	   "FLOAT-NEXT-DOWN"
+           "FLOAT-NEXT-AFTER"
 	   "FLOAT-LOGB"
 	   "FLOAT-SCALB"))
 

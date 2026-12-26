@@ -363,6 +363,35 @@
   (declare (float x))
   (float-negate (float-next-up (float-negate x))))
 
+(declaim (notinline %signal-underflow))
+(defun %signal-underflow (tiny)
+  (* tiny (float 1/2 tiny)))
+
+(defun float-next-after (x y)
+  (declare (float x y))
+  (cond ((or (float-nan-p x)
+             (float-nan-p y))
+         (+ x y))
+        ((= x y)
+         y)
+        (t
+         (let ((r (if (< x y)
+                      (float-next-up x)
+                      (float-next-down x))))
+           (cond ((and (float-infinity-p r)
+                       (not (float-infinity-p x)))
+                  ;; X is the largest finite value, so this overflows
+                  ;; to the same infinity as R.
+                  (* x 2))
+                 ((or (zerop r)
+                      (float-subnormal-p r))
+                  (%signal-underflow (etypecase x
+                                       (single-float least-positive-single-float)
+                                       (double-float least-positive-double-float)))
+                  r)
+                 (t
+                  r))))))
+
 (defun float-logb (x)
   (declare (float x))
   (cond ((float-nan-p x)
