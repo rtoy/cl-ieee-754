@@ -33,6 +33,7 @@
            "FLOAT-QUIET-/="
            "FLOAT-QUIET-UNORDERED"
            "FLOAT-ROUND-TIES-AWAY"
+           "FLOAT-ROUND-EXACT"
            ))
 
    

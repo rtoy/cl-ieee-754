@@ -541,3 +541,23 @@
            (if (>= (abs r) (float 1/2 x))
                (+ tr (float-copy-sign (float 1 x) x))
                tr)))))
+
+(defun float-round-exact (x)
+  (declare (float x))
+  (flet ((round-exact (x c)
+           (cond ((>= (abs x) c)
+                  x)
+                 ((plusp x)
+                  (float-copy-sign (- (+ x c) c) x))
+                 (t
+                  (float-copy-sign (+ (- x c) c) x)))))
+    (cond ((float-nan-p x)
+           (+ x x))
+          ((float-infinity-p x)
+           x)
+          (t
+           (etypecase x
+             (single-float
+              (round-exact x (scale-float 1f0 (1- +binary32-p+))))
+             (double-float
+              (round-exact x (scale-float 1d0 (1- +binary64-p+)))))))))
