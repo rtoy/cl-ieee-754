@@ -363,10 +363,6 @@
   (declare (float x))
   (float-negate (float-next-up (float-negate x))))
 
-(declaim (notinline %signal-underflow))
-(defun %signal-underflow (tiny)
-  (* tiny (float 1/2 tiny)))
-
 (defun float-next-after (x y)
   (declare (float x y))
   (cond ((or (float-nan-p x)

@@ -78,4 +78,10 @@
   "Return (+ X X), so that a signaling NaN X signals invalid."
   (+ x x))
     
-                          
+(declaim (notinline %signal-underflow))
+(defun %signal-underflow (tiny)
+  "Signal underflow.  TINY MUST be the least positive float."
+  ;; Doing it this way prevents smart compilers from constant-folding
+  ;; away this multiplication.
+  (* tiny (float 1/2 tiny)))
+
