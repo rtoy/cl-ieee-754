@@ -209,12 +209,10 @@
     (cond ((and x-nan-p y-nan-p)
            (+ x y))
           (x-nan-p
-           (when (float-signaling-nan-p x)
-             (+ x x))
+           (%signal-invalid x)
            y)
           (y-nan-p
-           (when (float-signaling-nan-p y)
-             (+ y y))
+           (%signal-invalid y)
            x)
           (t
            (if (float-total-order x y)
@@ -227,12 +225,10 @@
     (cond ((and x-nan-p y-nan-p)
            (+ x y))
           (x-nan-p
-           (when (float-signaling-nan-p x)
-             (+ x x))
+           (%signal-invalid x)
            y)
           (y-nan-p
-           (when (float-signaling-nan-p y)
-             (+ y y))
+           (%signal-invalid y)
            x)
           (t
            (float-fminimum-mag x y)))))
@@ -266,12 +262,10 @@
     (cond ((and x-nan-p y-nan-p)
            (+ x y))
           (x-nan-p
-           (when (float-signaling-nan-p x)
-             (+ x x))
+           (%signal-invalid x)
            y)
           (y-nan-p
-           (when (float-signaling-nan-p y)
-             (+ y y))
+           (%signal-invalid y)
            x)
           (t
            (if (float-total-order x y)
@@ -284,12 +278,10 @@
     (cond ((and x-nan-p y-nan-p)
            (+ x y))
           (x-nan-p
-           (when (float-signaling-nan-p x)
-             (+ x x))
+           (%signal-invalid x)
            y)
           (y-nan-p
-           (when (float-signaling-nan-p y)
-             (+ y y))
+           (%signal-invalid y)
            x)
           (t
            (float-fmaximum-mag x y)))))

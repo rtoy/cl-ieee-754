@@ -73,6 +73,9 @@
         (hi (ash bits -32)))
     (kernel::make-double-float hi lo)))
 
-
+(declaim (notinline %signal-invalid))
+(defun %signal-invalid (x)
+  "Return (+ X X), so that a signaling NaN X signals invalid."
+  (+ x x))
     
                           
