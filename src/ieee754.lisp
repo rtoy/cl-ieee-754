@@ -307,7 +307,7 @@
                                bits))))
     (double-float
      (let ((bits (double-float-bits x)))
-       (make-single-float (ldb (byte (1- +binary64-k+) 0)
+       (make-double-float (ldb (byte (1- +binary64-k+) 0)
                                bits))))))
 
 ;;; Copy the sign of Y to X
@@ -326,7 +326,7 @@
     (double-float
      (let ((mag (ldb (byte (1- +binary64-k+) 0)
                      (double-float-bits x))))
-       (make-single-float
+       (make-double-float
         (if (minusp (double-float-bits y))
             (logior mag (- (ash 1 (1- +binary64-k+))))
             mag))))))
