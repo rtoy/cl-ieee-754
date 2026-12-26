@@ -561,3 +561,80 @@
               (round-exact x (scale-float 1f0 (1- +binary32-p+))))
              (double-float
               (round-exact x (scale-float 1d0 (1- +binary64-p+)))))))))
+
+;; Remainder of X and Y: X - N*Y, where N is an integer nearest X/Y,
+;; with ties rounded to even.
+;;
+;; This can all be done using Lisp's rational arithmetic.
+#+nil
+(defun float-remainder (x y)
+  (declare (float x y))
+  (let ((proto (if (or (typep x 'double-float) (typep y 'double-float))
+                   1d0
+                   1f0)))
+    (cond ((or (float-nan-p x) (float-nan-p y))
+           (+ x y))
+          ((float-infinity-p x)
+           (- x x))
+          ((zerop y)
+           (/ y y))
+          ((float-infinity-p y)
+           (float x proto))
+          (t
+           (let* ((rx (rational x))
+                  (ry (rational y))
+                  (r (- rx (* (round rx ry) ry))))
+             (if (zerop r)
+                 (float-copy-sign (float 0 proto) x)
+                 (float r proto)))))))
+
+;; This is basically fdlibm's approach
+(defun %fmod-abs (x y)
+  "Return X mod Y exactly, for positive finite X and Y."
+  (loop while (>= x y)
+        do (let* ((k (- (truncate (float-logb x)) (truncate (float-logb y))))
+                  (tt (float-scalb y k)))
+             (when (> tt x)
+               (setf tt (float-scalb y (1- k))))
+             (setf x (- x tt))))
+  x)
+
+(defun float-remainder (x y)
+  (declare (float x y))
+  (cond ((or (float-nan-p x) (float-nan-p y))
+         (+ x y))
+        ((float-infinity-p x)
+         (- x x))
+        ((zerop y)
+         (/ y y))
+        ((float-infinity-p y)
+         x)
+        (t
+         (let* ((p (abs y))
+                (ax (abs x))
+                (two (float 2 x))
+                (half (float 1/2 x)))
+           ;; Reduce to 0 <= AX < 2P, unless 2P would overflow, in
+           ;; which case AX < 2P already.
+           (when (< p (/ (if (typep x 'double-float)
+                             most-positive-double-float
+                             most-positive-single-float)
+                         2))
+             (setf ax (%fmod-abs ax (* two p))))
+           ;; Move AX to the nearest multiple of P, ties to even.
+           (if (< p (* two (if (typep x 'double-float)
+                               least-positive-normalized-double-float
+                               least-positive-normalized-single-float)))
+               ;; P is tiny, so halving it could round; double AX instead.
+               (when (> (* two ax) p)
+                 (decf ax p)
+                 (when (>= (* two ax) p)
+                   (decf ax p)))
+               (let ((p/2 (* half p)))
+                 (when (> ax p/2)
+                   (decf ax p)
+                   (when (>= ax p/2)
+                     (decf ax p)))))
+           (if (minusp (float-sign x))
+               (- ax)
+               ax)))))

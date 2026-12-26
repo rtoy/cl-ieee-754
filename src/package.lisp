@@ -34,6 +34,7 @@
            "FLOAT-QUIET-UNORDERED"
            "FLOAT-ROUND-TIES-AWAY"
            "FLOAT-ROUND-EXACT"
+           "FLOAT-REMAINDER"
            ))
 
    
