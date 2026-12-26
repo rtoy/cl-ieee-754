@@ -114,8 +114,8 @@
                     (cond ((not (zerop sig))
                            (if (= (ldb quiet-bit-byte bits)
                                   +float-quiet-bit-value+)
-                               :signaling-nan
-                               :quiet-nan))
+                               :quiet-nan
+                               :signaling-nan))
                           (minusp
                            :negative-infinity)
                           (t
