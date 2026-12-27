@@ -475,14 +475,21 @@
     (single-float
      (let ((bits (single-float-bits x)))
        (cond ((float-nan-p x)
+              ;; Return NaN, possibly signaling invalid
               (+ x x))
              ((and (plusp bits) (float-infinity-p x))
+              ;; Positive infinity stays positive-infinity.
               x)
              ((= bits (- (ash 1 (1- +binary32-k+))))
+              ;; -0.0 becomes least-positive float
               (make-single-float 1))
              ((minusp bits)
+              ;; If the number is negative, subtract 1 to make it more
+              ;; positive.
               (make-single-float (1- bits)))
              (t
+              ;; If the number is positive, add one to get the next
+              ;; number.
               (make-single-float (1+ bits))))))
     (double-float
      (let ((bits (double-float-bits x)))
@@ -519,10 +526,19 @@
   (declare (float x y))
   (cond ((or (float-nan-p x)
              (float-nan-p y))
+         ;; If either is NaN, return a NaN, possibly signaling invalid.
          (+ x y))
         ((= x y)
+         ;; If they're equal, return Y.  This handles the case of
+         ;; nextAfter(0.0, -0.0) being -0.0 and nextAfter(-0.0, 0.0)
+         ;; being +0.0.  This follows C.  The IEEE754-1985 appendix
+         ;; returned X instead.  That doesn't seem quite right.
          y)
         (t
+         ;; Compute a tentative result R, using nextUp or nextDown
+         ;; depending on whether X < Y or not.  Basically the sign of
+         ;; X - Y determines whether we want to go down (negative) or
+         ;; up (positive).
          (let ((r (if (< x y)
                       (float-next-up x)
                       (float-next-down x))))
@@ -533,11 +549,14 @@
                   (* x 2))
                  ((or (zerop r)
                       (float-subnormal-p r))
+                  ;; Signal underflow (if enabled) if the result is a
+                  ;; subnormal.  Otherwise, just return the value.
                   (%signal-underflow (etypecase x
                                        (single-float least-positive-single-float)
                                        (double-float least-positive-double-float)))
                   r)
                  (t
+                  ;; Non-exceptional case:  return R.
                   r))))))
 
 (defun float-logb (x)
@@ -551,16 +570,24 @@
   signaling invalid for a signaling NaN."
   (declare (float x))
   (cond ((float-nan-p x)
+         ;; Return NaN, possibly signaling invalid.
          (+ x x))
         ((float-infinity-p x)
+         ;; For infinities, return +infinity
          (float-abs x))
         ((zerop x)
+         ;; For zero (of either sign), return -infinity if overflows
+         ;; are disabled.
          (/ -1 (float-abs x)))
         (t
          (etypecase x
            (single-float
             (let* ((bits (single-float-bits x))
                    (e (ldb +binary32-exponent-byte+ bits)))
+              ;; For non-zero (biased) exponent, return the unbiased
+              ;; exponent.  Otherwise we have a subnormal number and
+              ;; need to adjust the exponent by the number of
+              ;; significant bits in the significand.
               (float (if (zerop e)
                          (- (integer-length
                              (ldb +binary32-significand-byte+ bits))
@@ -589,22 +616,43 @@
   (etypecase x
     (single-float
      (let ((y x))
+       ;; Compute X * 2^N with one rounding, multiplying only by
+       ;; powers of two that are normal floats.  If N > EMAX, multiply
+       ;; by 2^EMAX up to twice, then clamp N to EMAX.  If N < EMIN,
+       ;; multiply by 2^(EMIN + P) up to twice, then clamp N to EMIN;
+       ;; these steps keep intermediate results out of the subnormal
+       ;; range, so they are exact and there is no double rounding.
+       ;; The final multiplication by 2^N does the only rounding and
+       ;; raises the IEEE exceptions.  (Same as musl's scalbn.)
+       ;;
+       ;; Clamping N is safe: after two steps, any N still out of range
+       ;; overflows or underflows, and so does the clamped N, to the same
+       ;; result with the same exceptions.
        (cond ((> n +binary32-emax+)
+              ;; Scale Y by 2^emax, and decrement N.
               (setf y (* y (scale-float 1f0 +binary32-emax+))
                     n (- n +binary32-emax+))
+              ;; If N is still big, scale again.
               (when (> n +binary32-emax+)
                 (setf y (* y (scale-float 1f0 +binary32-emax+))
                       n (- n +binary32-emax+))
+                ;; If N is still big, clamp to emax.
                 (when (> n +binary32-emax+)
                   (setf n +binary32-emax+))))
              ((< n +binary32-emin+)
+              ;; Scale Y by 2^(emin+32), which is a normal number.
+              ;; Adjust N by this scaling.
               (setf y (* y (scale-float 1f0 (+ +binary32-emin+ +binary32-p+)))
                     n (- n (+ +binary32-emin+ +binary32-p+)))
+              ;; If N is still too small, scale again.
               (when (< n +binary32-emin+)
                 (setf y (* y (scale-float 1f0 (+ +binary32-emin+ +binary32-p+)))
                       n (- n (+ +binary32-emin+ +binary32-p+)))
+                ;; If N is still negative, clamp to min.
                 (when (< n +binary32-emin+)
                   (setf n +binary32-emin+)))))
+       ;; Finally scaling, possibly causing underflow or overflow.
+       ;; This last scaling can introduce rounding.
        (* y (scale-float 1f0 n))))
     (double-float
      (let ((y x))
@@ -703,12 +751,19 @@
   signal inexact when X is not an integer."
   (declare (float x))
   (cond ((float-nan-p x)
+         ;; NaN is returned for NaN, possibly signaling invalid.
          (+ x x))
         ((float-infinity-p x)
+         ;; For infinity values, the same infinity is returned.
          x)
         (t
-         (let* ((tr (ftruncate x))
-                (r (- x tr)))
+         (multiple-value-bind (tr r)
+             (ftruncate x)
+           ;; We're depending on FTRUNCATE to compute everything accurately.
+           ;;
+           ;; Truncationg moves toward 0, so if the remainder is >=
+           ;; 0.5, we want to increment TR for positive X and
+           ;; decrement for negative X.
            (if (>= (abs r) (float 1/2 x))
                (+ tr (float-copy-sign (float 1 x) x))
                tr)))))
@@ -731,10 +786,16 @@
                  (t
                   (float-copy-sign (+ (- x c) c) x)))))
     (cond ((float-nan-p x)
+           ;; Return NaN, possibly signaling invalid
            (+ x x))
           ((float-infinity-p x)
+           ;; Return the same infinite value for infinities
            x)
           (t
+           ;; Similar to Ertl's idea, but we want to add a large power
+           ;; of two so that the sum has no fraction bits left.  This
+           ;; makes the addition round X to an integer in the current
+           ;; rounding mode.  Then subtract it again exactly.
            (etypecase x
              (single-float
               (round-exact x (scale-float 1f0 (1- +binary32-p+))))
@@ -771,8 +832,14 @@
 ;; basically fdlibm's approach.
 (defun %fmod-abs (x y)
   "Return X mod Y exactly, for positive finite X and Y."
+  ;; Binary long-division.  Each step subtracts the largest copy of Y,
+  ;; shifted by a power of two, that fits in X.  Repeat until X < Y.
+  ;;
+  ;; This works because each subtraction is exact by Sterbenz's lemma
+  ;; because we're subtracting a number within a factor of 2 of X.
   (loop while (>= x y)
-        do (let* ((k (- (truncate (float-logb x)) (truncate (float-logb y))))
+        do (let* ((k (- (truncate (float-logb x))
+                        (truncate (float-logb y))))
                   (tt (float-scalb y k)))
              (when (> tt x)
                (setf tt (float-scalb y (1- k))))
@@ -793,12 +860,16 @@
   signaling NaN."
   (declare (float x y))
   (cond ((or (float-nan-p x) (float-nan-p y))
+         ;; Return NaN if either is NaN and possibly signal invalid.
          (+ x y))
         ((float-infinity-p x)
+         ;; X is infinite, return a quiet NaN, signaling invalid.
          (- x x))
         ((zerop y)
+         ;; Signal divide-by-zero and return a quiet NaN.
          (/ y y))
         ((float-infinity-p y)
+         ;; Y is infinity so just return X
          x)
         (t
          (let* ((p (abs y))
