@@ -6,16 +6,15 @@
 (defun float-nan-p (x)
   "Return non-NIL when X is a quiet or signaling NaN"
   (declare (float x))
+  ;; The exponent must be all ones, and the significand cannot be 0.
   (etypecase x
     (single-float
      (let ((bits (single-float-bits x)))
-       ;; The exponent must be all ones, and the significand cannot be 0.
        (and (= (ldb +binary32-exponent-byte+ bits)
                (ldb (byte +binary32-w+ 0) -1))
             (not (zerop (ldb +binary32-significand-byte+ bits))))))
     (double-float
      (let ((bits (double-float-bits x)))
-       ;; The exponent must be all ones, and the significand cannot be 0.
        (and (= (ldb +binary64-exponent-byte+ bits)
                (ldb (byte +binary64-w+ 0) -1))
             (not (zerop (ldb +binary64-significand-byte+ bits))))))))
@@ -24,10 +23,12 @@
 (defun float-signaling-nan-p (x)
   "Return non-NIL when X is a signaling NaN"
   (declare (float x))
+  ;; The exponent must be all ones, and the significand cannot be 0,
+  ;; like a general NaN, but the quiet bit must have the quiet bit
+  ;; value.  The quiet bit value depends on the architecture.
   (etypecase x
     (single-float
      (let ((bits (single-float-bits x)))
-       ;; The exponent must be all ones, and the significand cannot be 0.
        (and (= (ldb +binary32-exponent-byte+ bits)
                (ldb (byte +binary32-w+ 0) -1))
             (not (zerop (ldb +binary32-significand-byte+ bits)))
@@ -35,7 +36,6 @@
                +float-quiet-bit-value+))))
     (double-float
      (let ((bits (double-float-bits x)))
-       ;; The exponent must be all ones, and the significand cannot be 0.
        (and (= (ldb +binary64-exponent-byte+ bits)
                (ldb (byte +binary64-w+ 0) -1))
             (not (zerop (ldb +binary64-significand-byte+ bits)))
@@ -46,16 +46,15 @@
 (defun float-infinity-p (x)
   "Return non-NIL when X is a positive or negative infinity value"
   (declare (float x))
+  ;; The exponent must be all ones, and the significand must be 0
   (etypecase x
     (single-float
      (let ((bits (single-float-bits x)))
-       ;; The exponent must be all ones, and the significand must be 0
        (and (= (ldb +binary32-exponent-byte+ bits)
                (ldb (byte +binary32-w+ 0) -1))
             (zerop (ldb +binary32-significand-byte+ bits)))))
     (double-float
      (let ((bits (double-float-bits x)))
-       ;; The exponent must be all ones, and the significand must be 0.
        (and (= (ldb +binary64-exponent-byte+ bits)
                (ldb (byte +binary64-w+ 0) -1))
             (zerop (ldb +binary64-significand-byte+ bits)))))))
@@ -132,24 +131,36 @@
                  (sig (ldb significand-byte bits))
                  (minusp (minusp bits)))
              (cond ((= e exponent-max)
+                    ;; Exponent is the max value.  Hence, the float is
+                    ;; a NaN or an infinity.
                     (cond ((not (zerop sig))
+                           ;; Significand is not 0, so it's a quiet or signaling NaN.
                            (if (= (ldb quiet-bit-byte bits)
                                   +float-quiet-bit-value+)
                                :quiet-nan
                                :signaling-nan))
                           (minusp
+                           ;; Significand is 0 and the number is
+                           ;; negative.  It's negative infinity.
                            :negative-infinity)
                           (t
+                           ;; Otherwise, it's positive infinity.
                            :positive-infinity)))
                    ((plusp e)
+                    ;; Exponent is strictly positive.  It's a normal
+                    ;; number, either positive or negative.
                     (if minusp
                         :negative-normal
                         :positive-normal))
                    ((not (zerop sig))
+                    ;; Exponent is 0, and the significand is not 0.
+                    ;; Hence it is a subnormal number.
                     (if minusp
                         :negative-subnormal
                         :positive-subnormal))
                    (t
+                    ;; Exponent is 0 and significand is 0.  It's a
+                    ;; signed zero.
                     (if minusp
                         :negative-zero
                         :positive-zero))))))
@@ -183,6 +194,15 @@
   (assert (eq (type-of x)
               (type-of y)))
   (flet ((order-key (f)
+           ;; Given the bits of a float as a signed integer, we have:
+           ;;
+           ;;   * Positive floats already sort correctly because a
+           ;;     larger magnitude means a larger integer.
+           ;;   * Negative floats have the sign bit set, so the bits
+           ;;     form a negative integers.  This makes them all less
+           ;;     than the positive floats.  But among themselves,
+           ;;     they're in the wrong order.  To fix this, flip all
+           ;;     the bits.  Then they compare correctly.
            (etypecase f
              (single-float
               (let ((bits (single-float-bits f)))
@@ -212,6 +232,9 @@
   (assert (eq (type-of x)
               (type-of y)))
   (flet ((order-key (f)
+           ;; We get the sorting of the magnitude by extracting the
+           ;; bits, excluding the sign bit so the answer is an
+           ;; unsigned integer.  This compares magnitudes correctly.
            (etypecase f
              (single-float
               (ldb (byte 31 0)
@@ -246,6 +269,10 @@
       (+ x y)
       (let ((x<=y (float-total-order-mag x y))
             (y<=x (float-total-order-mag y x)))
+        ;; Need to handle ties specially.  So call total-order-mag
+        ;; twice.  Then if x<=y and y<=x, we know that they're equal,
+        ;; and use fminimum to decide.  Otherwise the comparison tells
+        ;; us already which number to choose for the minimum.
         (cond ((and x<=y y<=x)
                (float-fminimum x y))
               (x<=y
@@ -376,6 +403,7 @@
   payload is preserved and no floating-point exception is signaled,
   even for a signaling NaN.  (FLOAT-NEGATE 0d0) is -0d0."
   (declare (float x))
+  ;; Just flip the sign bit of the float.
   (etypecase x
     (single-float
      (let* ((bits (single-float-bits x)))
@@ -392,6 +420,9 @@
   payload is preserved and no floating-point exception is signaled,
   even for a signaling NaN.  (FLOAT-ABS -0d0) is 0d0."
   (declare (float x))
+  ;; Just get the bits of the float, excluding the sign bit, which
+  ;; makes the sign bit effectively 0.  Use that to create the
+  ;; corresponding float.
   (etypecase x
     (single-float
      (let ((bits (single-float-bits x)))
@@ -413,6 +444,8 @@
   (declare (float x y))
   (assert (eq (type-of x)
               (type-of y)))
+  ;; Get the magnitude of X.  If Y is negative, set the sign bit of X
+  ;; to be 1.
   (etypecase x
     (single-float
      (let ((mag (ldb (byte (1- +binary32-k+) 0)
