@@ -13,46 +13,6 @@ After loading the package, you can run the tests using:
 (asdf:test-system "ieee754")
 ```
 
-## Porting
-
-To port this to other lisps, the lispp needs to provide several
-functions:
-
-### Functions to provide
-
-The library reaches the implementation through four functions.
-
-| function | does |
-|---|---|
-| `single-float-bits` | single-float → its 32-bit pattern, as a signed integer |
-| `double-float-bits` | double-float → its 64-bit pattern, as a signed integer |
-| `make-single-float` | signed 32-bit pattern → single-float |
-| `make-double-float` | signed 64-bit pattern → double-float |
-
-They must be exact bit copies for every value, NaN payloads and
-signaling NaNs included. In particular, converting a signaling NaN
-must not quiet it or signal.
-
-### What the implementation must support
-
-- **IEEE binary32 and binary64** as `single-float` and `double-float`.
-- **Infinities and NaNs as values,** including arithmetic that produces them when the relevant trap is masked. An implementation without them (for example CLISP) can't support this library.
-- **Floating-point traps reported as the standard CL conditions:** `floating-point-invalid-operation`, `floating-point-overflow`, `floating-point-underflow`, `division-by-zero` and `floating-point-inexact`. The library raises exceptions with real operations, such as `(+ x x)` on a signaling NaN, and relies on the hardware to signal them.
-- **Float arithmetic done by the hardware in the current rounding mode.** `float-round-exact` and `float-scalb` depend on this.
-- **`scale-float`** that is exact and signals nothing when both its argument and its result are normal.
-- **`notinline` functions not being optimized away.** `%signal-invalid` and `%signal-underflow` are called only for their exceptions.
-
-### Tests
-
-The tests also use CMUCL extensions, which would need equivalents:
-
-| CMUCL | used for |
-|---|---|
-| `ext:single-float-positive-infinity` and the other three infinity constants | test values |
-| `ext:with-float-traps-masked` | checking results with traps masked |
-| `ext:get-floating-point-modes`, `ext:set-floating-point-modes` | reading accrued exception flags, setting the rounding mode |
-
-
 ## Functions
 
 IEEE 754 operations on `single-float` and `double-float`. Functions
@@ -135,4 +95,44 @@ Quiet for quiet NaNs. A NaN makes `float-quiet-/=` and `float-quiet-unordered` t
 | `float-round-ties-away` | roundToIntegralTiesToAway | `round` |
 | `float-round-exact` | roundToIntegralExact | `rint` |
 | `float-remainder` | remainder | `remainder`; exact for all inputs |
+
+## Porting
+
+To port this to other lisps, the lispp needs to provide several
+functions:
+
+### Functions to provide
+
+The library reaches the implementation through four functions.
+
+| function | does |
+|---|---|
+| `single-float-bits` | single-float → its 32-bit pattern, as a signed integer |
+| `double-float-bits` | double-float → its 64-bit pattern, as a signed integer |
+| `make-single-float` | signed 32-bit pattern → single-float |
+| `make-double-float` | signed 64-bit pattern → double-float |
+
+They must be exact bit copies for every value, NaN payloads and
+signaling NaNs included. In particular, converting a signaling NaN
+must not quiet it or signal.
+
+### What the implementation must support
+
+- **IEEE binary32 and binary64** as `single-float` and `double-float`.
+- **Infinities and NaNs as values,** including arithmetic that produces them when the relevant trap is masked. An implementation without them (for example CLISP) can't support this library.
+- **Floating-point traps reported as the standard CL conditions:** `floating-point-invalid-operation`, `floating-point-overflow`, `floating-point-underflow`, `division-by-zero` and `floating-point-inexact`. The library raises exceptions with real operations, such as `(+ x x)` on a signaling NaN, and relies on the hardware to signal them.
+- **Float arithmetic done by the hardware in the current rounding mode.** `float-round-exact` and `float-scalb` depend on this.
+- **`scale-float`** that is exact and signals nothing when both its argument and its result are normal.
+- **`notinline` functions not being optimized away.** `%signal-invalid` and `%signal-underflow` are called only for their exceptions.
+
+### Tests
+
+The tests also use CMUCL extensions, which would need equivalents:
+
+| CMUCL | used for |
+|---|---|
+| `ext:single-float-positive-infinity` and the other three infinity constants | test values |
+| `ext:with-float-traps-masked` | checking results with traps masked |
+| `ext:get-floating-point-modes`, `ext:set-floating-point-modes` | reading accrued exception flags, setting the rounding mode |
+
 
