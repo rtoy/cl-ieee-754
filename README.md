@@ -96,6 +96,16 @@ Quiet for quiet NaNs. A NaN makes `float-quiet-/=` and `float-quiet-unordered` t
 | `float-round-exact` | roundToIntegralExact | `rint` |
 | `float-remainder` | remainder | `remainder`; exact for all inputs |
 
+## Payloads (quiet)
+
+A payload is the NaN's trailing significand without the quiet bit: 22 bits for single, 51 for double. Payloads are passed as integer-valued floats.
+
+| function | IEEE 754 | C |
+|---|---|---|
+| `float-get-payload` | getPayload | `getpayload`; -1 if not a NaN |
+| `float-set-payload` | setPayload | `setpayload`; a quiet NaN, or +0 if the payload is invalid |
+| `float-set-payload-signaling` | setPayloadSignaling | `setpayloadsig`; a signaling NaN, or +0 if the payload is invalid (including 0) |
+
 ## Porting
 
 To port this to other lisps, the lispp needs to provide several

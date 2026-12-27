@@ -900,3 +900,65 @@
            (if (minusp (float-sign x))
                (- ax)
                ax)))))
+
+
+;;;; Extraneous functions for getting or setting the payload from a
+;;;; NaN.  The payload is everything in the significand after the
+;;;; quiet bit.
+
+(defun float-nan-get-payload (x)
+  "Return the payload of the NaN X as a float of the same format, or
+  -1 if X is not a NaN (IEEE 754 getPayload).  Signals nothing, even
+  for a signaling NaN."
+  (declare (float x))
+  (if (float-nan-p x)
+      (etypecase x
+        (single-float
+         (float (ldb (byte (1- +binary32-t+) 0) (single-float-bits x)) x))
+        (double-float
+         (float (ldb (byte (1- +binary64-t+) 0) (double-float-bits x)) x)))
+      (float -1 x)))
+
+(defun %make-nan (p quiet-p)
+  "Return a positive NaN with payload P in the format of P, or +0 if P
+  is not a valid payload for it."
+  (flet ((make (width quiet-bit-byte make-float)
+           (let* ((n (and (float-finite-p p)
+                          (let ((r (rational p)))
+                            (and (integerp r) r))))
+                  ;; Set the bit for a quiet NaN where quiet NaNs have it
+                  ;; set, and for a signaling NaN where they don't.
+                  (set-bit-p (eq quiet-p (= +float-quiet-bit-value+ 1))))
+             (if (and n
+                      (<= 0 n (1- (ash 1 (1- width))))
+                      ;; With the bit clear, a zero payload would be infinity.
+                      (or set-bit-p (plusp n)))
+                 (funcall make-float
+                          (dpb (if set-bit-p 1 0) quiet-bit-byte n))
+                 (float 0 p)))))
+    (etypecase p
+      (single-float
+       (make +binary32-t+ +binary32-quiet-bit-byte+
+             #'(lambda (sig)
+                 (make-single-float
+                  (logior sig (dpb -1 +binary32-exponent-byte+ 0))))))
+      (double-float
+       (make +binary64-t+ +binary64-quiet-bit-byte+
+             #'(lambda (sig)
+                 (make-double-float
+                  (logior sig (dpb -1 +binary64-exponent-byte+ 0)))))))))
+
+(defun float-nan-set-payload (p)
+  "Return a positive quiet NaN whose payload is the integer value of the
+  float P, in the format of P, or +0 if P is not a valid payload (IEEE
+  754 setPayload).  Signals nothing."
+  (declare (float p))
+  (%make-nan p t))
+
+(defun float-nan-set-payload-signaling (p)
+  "Return a positive signaling NaN whose payload is the integer value of
+  the float P, in the format of P, or +0 if P is not a valid payload
+  (IEEE 754 setPayloadSignaling).  A payload of 0 is not valid, since
+  that would be an infinity.  Signals nothing."
+  (declare (float p))
+  (%make-nan p nil))

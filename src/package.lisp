@@ -35,6 +35,9 @@
            "FLOAT-ROUND-TIES-AWAY"
            "FLOAT-ROUND-EXACT"
            "FLOAT-REMAINDER"
+           "FLOAT-NAN-GET-PAYLOAD"
+           "FLOAT-NAN-SET-PAYLOAD"
+           "FLOAT-NAN-SET-PAYLOAD-SIGNALING"
            ))
 
    

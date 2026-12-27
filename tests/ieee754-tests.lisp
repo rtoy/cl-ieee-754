@@ -1239,3 +1239,82 @@
 
 (test float-remainder.nan
   (check-nan-propagates #'float-remainder))
+
+(defun unsigned-bits (x)
+  (etypecase x
+    (single-float (ldb (byte 32 0) (bits x)))
+    (double-float (ldb (byte 64 0) (bits x)))))
+
+(test float-nan-get-payload
+  (is (eql 5d0 (float-nan-get-payload
+                (cl-ieee-754::make-double-float #x7ff8000000000005))))
+  (is (eql 5d0 (float-nan-get-payload
+                (cl-ieee-754::make-double-float #x7ff0000000000005))))
+  (is (eql 5d0 (float-nan-get-payload
+                (cl-ieee-754::make-double-float
+                 (- #xfff8000000000005 (ash 1 64))))))
+  (is (eql 0d0 (float-nan-get-payload
+                (cl-ieee-754::make-double-float #x7ff8000000000000))))
+  (is (eql (float (1- (ash 1 51)) 1d0)
+           (float-nan-get-payload
+            (cl-ieee-754::make-double-float #x7fffffffffffffff))))
+  (is (eql 7f0 (float-nan-get-payload
+                (cl-ieee-754::make-single-float #x7fc00007))))
+  (is (eql 7f0 (float-nan-get-payload
+                (cl-ieee-754::make-single-float #x7f800007))))
+  (is (eql -1d0 (float-nan-get-payload 1d0)))
+  (is (eql -1d0 (float-nan-get-payload 0d0)))
+  (is (eql -1d0 (float-nan-get-payload ext:double-float-positive-infinity)))
+  (is (eql -1f0 (float-nan-get-payload 1f0))))
+
+(test float-nan-set-payload
+  (is (= #x7ff8000000000005 (unsigned-bits (float-nan-set-payload 5d0))))
+  (is (= #x7ff8000000000000 (unsigned-bits (float-nan-set-payload 0d0))))
+  (is (= #x7fffffffffffffff
+         (unsigned-bits (float-nan-set-payload (float (1- (ash 1 51)) 1d0)))))
+  (is (= #x7fc00007 (unsigned-bits (float-nan-set-payload 7f0))))
+  (is (= #x7fc00000 (unsigned-bits (float-nan-set-payload 0f0)))))
+
+(test float-nan-set-payload-signaling
+  (is (= #x7ff0000000000005
+         (unsigned-bits (float-nan-set-payload-signaling 5d0))))
+  (is (= #x7ff7ffffffffffff
+         (unsigned-bits (float-nan-set-payload-signaling
+                         (float (1- (ash 1 51)) 1d0)))))
+  (is (= #x7f800007 (unsigned-bits (float-nan-set-payload-signaling 7f0))))
+  (is (float-signaling-nan-p (float-nan-set-payload-signaling 5d0))))
+
+(test float-nan-set-payload.invalid
+  (dolist (fn (list #'float-nan-set-payload #'float-nan-set-payload-signaling))
+    (is (eql 0d0 (funcall fn 1.5d0)))
+    (is (eql 0d0 (funcall fn -1d0)))
+    (is (eql 0d0 (funcall fn (float (ash 1 51) 1d0))))
+    (is (eql 0d0 (funcall fn 1d300)))
+    (is (eql 0d0 (funcall fn ext:double-float-positive-infinity)))
+    (is (eql 0d0 (funcall fn (cl-ieee-754::make-double-float
+                              #x7ff8000000000000))))
+    (is (eql 0f0 (funcall fn 2.25f0)))
+    (is (eql 0f0 (funcall fn (float (ash 1 22) 1f0)))))
+  ;; A zero payload is invalid only for a signaling NaN, which would
+  ;; otherwise be an infinity.
+  (is (eql 0d0 (float-nan-set-payload-signaling 0d0)))
+  (is (eql 0f0 (float-nan-set-payload-signaling 0f0))))
+
+(test float-payload.round-trip
+  (dolist (p (list 1d0 2d0 12345d0 (float (1- (ash 1 51)) 1d0)))
+    (is (eql p (float-nan-get-payload (float-nan-set-payload p))))
+    (is (eql p (float-nan-get-payload (float-nan-set-payload-signaling p)))))
+  (dolist (p (list 1f0 99f0 (float (1- (ash 1 22)) 1f0)))
+    (is (eql p (float-nan-get-payload (float-nan-set-payload p))))
+    (is (eql p (float-nan-get-payload (float-nan-set-payload-signaling p))))))
+
+(test float-payload.no-exceptions
+  (dolist (thunk (list #'(lambda () (float-nan-get-payload
+                                     (cl-ieee-754::make-double-float
+                                      #x7ff0000000000005)))
+                       #'(lambda () (float-nan-get-payload 1d0))
+                       #'(lambda () (float-nan-set-payload 5d0))
+                       #'(lambda () (float-nan-set-payload 1.5d0))
+                       #'(lambda () (float-nan-set-payload-signaling 5d0))
+                       #'(lambda () (float-nan-set-payload-signaling 2.25f0))))
+    (is (null (accrued-exceptions thunk)))))
