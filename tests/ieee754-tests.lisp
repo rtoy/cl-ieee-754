@@ -6,6 +6,94 @@
 (def-suite ieee754-tests)
 (in-suite ieee754-tests)
 
+;;; Portability.  The infinities, trap masking, accrued exception
+;;; flags and rounding mode are implementation-specific.
+
+(defparameter single-float-positive-infinity
+  (cl-ieee-754::make-single-float #x7f800000))
+(defparameter single-float-negative-infinity
+  (cl-ieee-754::make-single-float (- #xff800000 (ash 1 32))))
+(defparameter double-float-positive-infinity
+  (cl-ieee-754::make-double-float #x7ff0000000000000))
+(defparameter double-float-negative-infinity
+  (cl-ieee-754::make-double-float (- #xfff0000000000000 (ash 1 64))))
+
+(defmacro with-traps-masked ((&rest traps) &body body)
+  #+cmucl
+  `(ext:with-float-traps-masked ,traps
+     ,@body)
+  #+ccl
+  (let ((old (gensym)))
+    `(let ((,old (ccl:get-fpu-mode)))
+       (unwind-protect
+            (progn
+              (ccl:set-fpu-mode ,@(mapcan #'(lambda (trap)
+                                              (list (if (eq trap :divide-by-zero)
+                                                        :division-by-zero
+                                                        trap)
+                                                    nil))
+                                          traps))
+              ,@body)
+         (apply #'ccl:set-fpu-mode ,old)))))
+
+(defmacro with-invalid-masked (&body body)
+  `(with-traps-masked (:invalid)
+     ,@body))
+
+(defun accrued-exceptions (thunk)
+  "Call THUNK with the accrued exceptions cleared, and return the
+  exceptions it accrued."
+  #+cmucl
+  (let ((saved (getf (ext:get-floating-point-modes) :accrued-exceptions)))
+    (unwind-protect
+         (progn
+           (ext:set-floating-point-modes :accrued-exceptions '())
+           (funcall thunk)
+           (getf (ext:get-floating-point-modes) :accrued-exceptions))
+      (ext:set-floating-point-modes :accrued-exceptions saved)))
+  #+ccl
+  (let ((saved (ccl::%get-mxcsr-status)))
+    (unwind-protect
+         (progn
+           (ccl::%set-mxcsr-status 0)
+           (funcall thunk)
+           (let ((status (ccl::%get-mxcsr-status)))
+             (loop for (bit . name) in '((0 . :invalid)
+                                         (1 . :denormalized-operand)
+                                         (2 . :divide-by-zero)
+                                         (3 . :overflow)
+                                         (4 . :underflow)
+                                         (5 . :inexact))
+                   when (logbitp bit status)
+                     collect name)))
+      (ccl::%set-mxcsr-status saved))))
+
+(defmacro with-rounding-mode ((mode) &body body)
+  (let ((saved (gensym)))
+    #+cmucl
+    `(let ((,saved (getf (ext:get-floating-point-modes) :rounding-mode)))
+       (unwind-protect
+            (progn
+              (ext:set-floating-point-modes :rounding-mode ,mode)
+              ,@body)
+         (ext:set-floating-point-modes :rounding-mode ,saved)))
+    #+ccl
+    `(let ((,saved (getf (ccl:get-fpu-mode) :rounding-mode)))
+       (unwind-protect
+            (progn
+              ;; CCL 1.13 on x86-64 has :ZERO and :NEGATIVE swapped:
+              ;; :ZERO rounds toward -infinity and :NEGATIVE toward
+              ;; zero.
+              (ccl:set-fpu-mode :rounding-mode
+                                (ecase ,mode
+                                  (:nearest :nearest)
+                                  (:zero #+x86-64 :negative #-x86-64 :zero)
+                                  (:positive-infinity :positive)
+                                  (:negative-infinity
+                                   #+x86-64 :zero #-x86-64 :negative)))
+              ,@body)
+         (ccl:set-fpu-mode :rounding-mode ,saved)))))
+
 (defparameter *single-float-quiet-nans*
   (mapcar #'cl-ieee-754::make-single-float
           (list #x7fc00000
@@ -28,8 +116,8 @@
         least-positive-normalized-single-float
         most-positive-single-float
         most-negative-single-float
-        ext:single-float-positive-infinity
-        ext:single-float-negative-infinity))
+        single-float-positive-infinity
+        single-float-negative-infinity))
 
 (defparameter *double-float-quiet-nans*
   (mapcar #'cl-ieee-754::make-double-float
@@ -54,12 +142,12 @@
         least-positive-normalized-double-float
         most-positive-double-float
         most-negative-double-float
-        ext:double-float-positive-infinity
-        ext:double-float-negative-infinity))
+        double-float-positive-infinity
+        double-float-negative-infinity))
 
 (defparameter *single-float-infinities*
-  (list ext:single-float-positive-infinity
-        ext:single-float-negative-infinity))
+  (list single-float-positive-infinity
+        single-float-negative-infinity))
 
 (defparameter *single-float-finites*
   (list 0f0 -0f0 1f0 -1f0
@@ -72,8 +160,8 @@
         most-negative-single-float))
 
 (defparameter *double-float-infinities*
-  (list ext:double-float-positive-infinity
-        ext:double-float-negative-infinity))
+  (list double-float-positive-infinity
+        double-float-negative-infinity))
 
 (defparameter *double-float-finites*
   (list 0d0 -0d0 1d0 -1d0
@@ -371,29 +459,25 @@
     (is (null (total-order-failures #'float-total-order-mag positive)))
     (is (null (magnitude-failures positive)))))
 
-(defmacro with-invalid-masked (&body body)
-  `(ext:with-float-traps-masked (:invalid)
-     ,@body))
-
 (test float-fminimum.numbers
   (is (eql 1d0 (float-fminimum 1d0 2d0)))
   (is (eql 1d0 (float-fminimum 2d0 1d0)))
   (is (eql -1d0 (float-fminimum -1d0 1d0)))
   (is (eql 1f0 (float-fminimum 1f0 2f0)))
-  (is (eql ext:double-float-negative-infinity
-           (float-fminimum ext:double-float-negative-infinity 1d0)))
+  (is (eql double-float-negative-infinity
+           (float-fminimum double-float-negative-infinity 1d0)))
   (is (eql 1d0
-           (float-fminimum ext:double-float-positive-infinity 1d0))))
+           (float-fminimum double-float-positive-infinity 1d0))))
 
 (test float-fmaximum.numbers
   (is (eql 2d0 (float-fmaximum 1d0 2d0)))
   (is (eql 2d0 (float-fmaximum 2d0 1d0)))
   (is (eql 1d0 (float-fmaximum -1d0 1d0)))
   (is (eql 2f0 (float-fmaximum 1f0 2f0)))
-  (is (eql ext:double-float-positive-infinity
-           (float-fmaximum ext:double-float-positive-infinity 1d0)))
+  (is (eql double-float-positive-infinity
+           (float-fmaximum double-float-positive-infinity 1d0)))
   (is (eql 1d0
-           (float-fmaximum ext:double-float-negative-infinity 1d0))))
+           (float-fmaximum double-float-negative-infinity 1d0))))
 
 (test float-fminimum.zeros
   (is (eql -0d0 (float-fminimum 0d0 -0d0)))
@@ -509,7 +593,7 @@
   (is (eql -2d0 (float-fminimum-mag -2d0 2d0)))
   (is (eql -0d0 (float-fminimum-mag 0d0 -0d0)))
   (is (eql -0d0 (float-fminimum-mag -0d0 0d0)))
-  (is (eql 1d0 (float-fminimum-mag ext:double-float-negative-infinity 1d0))))
+  (is (eql 1d0 (float-fminimum-mag double-float-negative-infinity 1d0))))
 
 (test float-fmaximum-mag.numbers
   (is (eql -3d0 (float-fmaximum-mag 2d0 -3d0)))
@@ -518,8 +602,8 @@
   (is (eql 2d0 (float-fmaximum-mag -2d0 2d0)))
   (is (eql 0d0 (float-fmaximum-mag 0d0 -0d0)))
   (is (eql 0d0 (float-fmaximum-mag -0d0 0d0)))
-  (is (eql ext:double-float-negative-infinity
-           (float-fmaximum-mag ext:double-float-negative-infinity 1d0))))
+  (is (eql double-float-negative-infinity
+           (float-fmaximum-mag double-float-negative-infinity 1d0))))
 
 (test float-fminimum-mag.nan
   (check-nan-propagates #'float-fminimum-mag))
@@ -715,11 +799,11 @@
         (list 1d0 1d0 nil t nil t t nil nil)
         (list 0d0 -0d0 nil t nil t t nil nil)
         (list -0f0 0f0 nil t nil t t nil nil)
-        (list ext:double-float-negative-infinity
-              ext:double-float-positive-infinity
+        (list double-float-negative-infinity
+              double-float-positive-infinity
               t t nil nil nil t nil)
-        (list ext:double-float-positive-infinity
-              ext:double-float-positive-infinity
+        (list double-float-positive-infinity
+              double-float-positive-infinity
               nil t nil t t nil nil)
         (list 1f0 1d0 nil t nil t t nil nil)
         (list 1f0 2d0 t t nil nil nil t nil)))
@@ -746,10 +830,10 @@
         (list 4503599627370497d0 4503599627370497d0)
         (list most-positive-double-float most-positive-double-float)
         (list most-negative-double-float most-negative-double-float)
-        (list ext:double-float-positive-infinity
-              ext:double-float-positive-infinity)
-        (list ext:double-float-negative-infinity
-              ext:double-float-negative-infinity)))
+        (list double-float-positive-infinity
+              double-float-positive-infinity)
+        (list double-float-negative-infinity
+              double-float-negative-infinity)))
 
 (defparameter *single-float-round-ties-away*
   (list (list 0f0 0f0)
@@ -764,8 +848,8 @@
         (list -8388607.5f0 -8388608f0)
         (list 8388609f0 8388609f0)
         (list most-positive-single-float most-positive-single-float)
-        (list ext:single-float-negative-infinity
-              ext:single-float-negative-infinity)))
+        (list single-float-negative-infinity
+              single-float-negative-infinity)))
 
 (defparameter *round-exact-cases*
   ;; X, then the result rounding to nearest, toward zero, toward
@@ -820,10 +904,6 @@
         (is (and (float-nan-p r)
                  (not (float-signaling-nan-p r))))))))
 
-(defmacro with-traps-masked ((&rest traps) &body body)
-  `(ext:with-float-traps-masked ,traps
-     ,@body))
-
 ;;; float-logb
 
 (test float-logb.values
@@ -850,24 +930,24 @@
   (is (eql -1074d0 (float-logb least-negative-double-float))))
 
 (test float-logb.infinity
-  (is (eql ext:single-float-positive-infinity
-           (float-logb ext:single-float-positive-infinity)))
-  (is (eql ext:single-float-positive-infinity
-           (float-logb ext:single-float-negative-infinity)))
-  (is (eql ext:double-float-positive-infinity
-           (float-logb ext:double-float-positive-infinity)))
-  (is (eql ext:double-float-positive-infinity
-           (float-logb ext:double-float-negative-infinity))))
+  (is (eql single-float-positive-infinity
+           (float-logb single-float-positive-infinity)))
+  (is (eql single-float-positive-infinity
+           (float-logb single-float-negative-infinity)))
+  (is (eql double-float-positive-infinity
+           (float-logb double-float-positive-infinity)))
+  (is (eql double-float-positive-infinity
+           (float-logb double-float-negative-infinity))))
 
 (test float-logb.zero
   (signals division-by-zero (float-logb 0d0))
   (signals division-by-zero (float-logb -0d0))
   (signals division-by-zero (float-logb 0f0))
   (with-traps-masked (:divide-by-zero)
-    (is (eql ext:double-float-negative-infinity (float-logb 0d0)))
-    (is (eql ext:double-float-negative-infinity (float-logb -0d0)))
-    (is (eql ext:single-float-negative-infinity (float-logb 0f0)))
-    (is (eql ext:single-float-negative-infinity (float-logb -0f0)))))
+    (is (eql double-float-negative-infinity (float-logb 0d0)))
+    (is (eql double-float-negative-infinity (float-logb -0d0)))
+    (is (eql single-float-negative-infinity (float-logb 0f0)))
+    (is (eql single-float-negative-infinity (float-logb -0f0)))))
 
 (test float-logb.nan
   (check-next-nan #'float-logb))
@@ -906,11 +986,11 @@
   (signals floating-point-overflow (float-scalb 1d0 1024))
   (signals floating-point-overflow (float-scalb 1f0 128))
   (with-traps-masked (:overflow :inexact)
-    (is (eql ext:double-float-positive-infinity (float-scalb 1d0 1024)))
-    (is (eql ext:double-float-negative-infinity (float-scalb -1d0 5000)))
-    (is (eql ext:double-float-positive-infinity
+    (is (eql double-float-positive-infinity (float-scalb 1d0 1024)))
+    (is (eql double-float-negative-infinity (float-scalb -1d0 5000)))
+    (is (eql double-float-positive-infinity
              (float-scalb 1d0 (expt 10 30))))
-    (is (eql ext:single-float-positive-infinity (float-scalb 1f0 128)))))
+    (is (eql single-float-positive-infinity (float-scalb 1f0 128)))))
 
 (test float-scalb.underflow-to-zero
   (with-traps-masked (:underflow :inexact)
@@ -920,10 +1000,10 @@
     (is (eql -0f0 (float-scalb -1f0 -500)))))
 
 (test float-scalb.special
-  (is (eql ext:double-float-positive-infinity
-           (float-scalb ext:double-float-positive-infinity -5000)))
-  (is (eql ext:double-float-negative-infinity
-           (float-scalb ext:double-float-negative-infinity 5000)))
+  (is (eql double-float-positive-infinity
+           (float-scalb double-float-positive-infinity -5000)))
+  (is (eql double-float-negative-infinity
+           (float-scalb double-float-negative-infinity 5000)))
   (is (eql 0d0 (float-scalb 0d0 5000)))
   (is (eql -0d0 (float-scalb -0d0 -5000)))
   (is (eql -0f0 (float-scalb -0f0 1000))))
@@ -932,25 +1012,14 @@
   (check-next-nan #'(lambda (x) (float-scalb x 3))))
 
 
-(defun accrued-exceptions (thunk)
-  "Call THUNK with the accrued exceptions cleared, and return the
-  exceptions it accrued."
-  (let ((saved (getf (ext:get-floating-point-modes) :accrued-exceptions)))
-    (unwind-protect
-         (progn
-           (ext:set-floating-point-modes :accrued-exceptions '())
-           (funcall thunk)
-           (getf (ext:get-floating-point-modes) :accrued-exceptions))
-      (ext:set-floating-point-modes :accrued-exceptions saved))))
-
 (test float-next-after.direction
   (is (eql (float-next-up 1d0) (float-next-after 1d0 2d0)))
   (is (eql (float-next-down 1d0) (float-next-after 1d0 0d0)))
   (is (eql (float-next-up 1f0) (float-next-after 1f0 2f0)))
   (is (eql (float-next-up 1d0)
-           (float-next-after 1d0 ext:double-float-positive-infinity)))
+           (float-next-after 1d0 double-float-positive-infinity)))
   (is (eql most-positive-double-float
-           (float-next-after ext:double-float-positive-infinity 0d0)))
+           (float-next-after double-float-positive-infinity 0d0)))
   (is (eql least-positive-double-float (float-next-after 0d0 1d0)))
   (is (eql least-negative-double-float (float-next-after 0d0 -1d0)))
   (is (eql least-negative-double-float (float-next-after -0d0 -1d0))))
@@ -960,27 +1029,27 @@
   (is (eql -0d0 (float-next-after 0d0 -0d0)))
   (is (eql 0d0 (float-next-after -0d0 0d0)))
   (is (eql -0f0 (float-next-after 0f0 -0f0)))
-  (is (eql ext:double-float-positive-infinity
-           (float-next-after ext:double-float-positive-infinity
-                             ext:double-float-positive-infinity))))
+  (is (eql double-float-positive-infinity
+           (float-next-after double-float-positive-infinity
+                             double-float-positive-infinity))))
 
 (test float-next-after.overflow
   (signals floating-point-overflow
     (float-next-after most-positive-double-float
-                      ext:double-float-positive-infinity))
+                      double-float-positive-infinity))
   (signals floating-point-overflow
     (float-next-after most-negative-double-float
-                      ext:double-float-negative-infinity))
+                      double-float-negative-infinity))
   (signals floating-point-overflow
     (float-next-after most-positive-single-float
-                      ext:single-float-positive-infinity))
+                      single-float-positive-infinity))
   (with-traps-masked (:overflow :inexact)
-    (is (eql ext:double-float-positive-infinity
+    (is (eql double-float-positive-infinity
              (float-next-after most-positive-double-float
-                               ext:double-float-positive-infinity)))
-    (is (eql ext:double-float-negative-infinity
+                               double-float-positive-infinity)))
+    (is (eql double-float-negative-infinity
              (float-next-after most-negative-double-float
-                               ext:double-float-negative-infinity)))))
+                               double-float-negative-infinity)))))
 
 (test float-next-after.underflow
   (with-traps-masked (:underflow :inexact)
@@ -1006,7 +1075,7 @@
   (dolist (args (list (list 1d0 2d0)
                       (list 1d0 0d0)
                       (list least-positive-normalized-double-float 1d0)
-                      (list ext:double-float-positive-infinity 0d0)
+                      (list double-float-positive-infinity 0d0)
                       (list 1d0 1d0)))
     (is (null (accrued-exceptions
                #'(lambda () (apply #'float-next-after args)))))))
@@ -1068,15 +1137,6 @@
 (test float-round-ties-away.nan
   (check-next-nan #'float-round-ties-away))
 
-(defmacro with-rounding-mode ((mode) &body body)
-  (let ((saved (gensym)))
-    `(let ((,saved (getf (ext:get-floating-point-modes) :rounding-mode)))
-       (unwind-protect
-            (progn
-              (ext:set-floating-point-modes :rounding-mode ,mode)
-              ,@body)
-         (ext:set-floating-point-modes :rounding-mode ,saved)))))
-
 (test float-round-exact.values
   (loop for mode in '(:nearest :zero :positive-infinity :negative-infinity)
         for i from 0
@@ -1096,7 +1156,7 @@
         "~S should signal inexact" x))
   (dolist (x (list 0d0 -0d0 3d0 -3d0 4503599627370497d0
                    most-positive-double-float
-                   ext:double-float-positive-infinity 3f0))
+                   double-float-positive-infinity 3f0))
     (is (null (accrued-exceptions
                #'(lambda () (float-round-exact x)))))))
 
@@ -1108,7 +1168,9 @@
   exactly with rationals."
   (let* ((rx (rational x))
          (ry (rational y))
-         (r (- rx (* (round rx ry) ry))))
+         (r (- rx (* #-ccl (round rx ry)
+                     #+ccl (round (/ rx ry))
+                     ry))))
     (if (zerop r)
         (float-copy-sign (float 0 x) x)
         (float r x))))
@@ -1131,8 +1193,8 @@
         (list -2d0 1d0 -0d0)
         (list 0d0 3d0 0d0)
         (list -0d0 3d0 -0d0)
-        (list 3d0 ext:double-float-positive-infinity 3d0)
-        (list -3d0 ext:double-float-negative-infinity -3d0)
+        (list 3d0 double-float-positive-infinity 3d0)
+        (list -3d0 double-float-negative-infinity -3d0)
         ;; Huge quotient.
         (list most-positive-double-float least-positive-double-float 0d0)
         ;; Tiny P, where the fix-up doubles AX instead of halving P.
@@ -1215,9 +1277,9 @@
 
 (test float-remainder.invalid
   (signals floating-point-invalid-operation
-    (float-remainder ext:double-float-positive-infinity 1d0))
+    (float-remainder double-float-positive-infinity 1d0))
   (signals floating-point-invalid-operation
-    (float-remainder ext:double-float-negative-infinity 1d0))
+    (float-remainder double-float-negative-infinity 1d0))
   (signals floating-point-invalid-operation
     (float-remainder 1d0 0d0))
   (signals floating-point-invalid-operation
@@ -1225,16 +1287,16 @@
   (signals floating-point-invalid-operation
     (float-remainder 0d0 0d0))
   (signals floating-point-invalid-operation
-    (float-remainder ext:double-float-positive-infinity 0d0))
+    (float-remainder double-float-positive-infinity 0d0))
   (signals floating-point-invalid-operation
-    (float-remainder ext:single-float-positive-infinity 1f0))
+    (float-remainder single-float-positive-infinity 1f0))
   (signals floating-point-invalid-operation
     (float-remainder 1f0 0f0))
   (with-invalid-masked
-    (is (float-nan-p (float-remainder ext:double-float-positive-infinity 1d0)))
+    (is (float-nan-p (float-remainder double-float-positive-infinity 1d0)))
     (is (float-nan-p (float-remainder 1d0 0d0)))
     (is (float-nan-p (float-remainder 1d0 -0d0)))
-    (is (float-nan-p (float-remainder ext:single-float-positive-infinity 1f0)))
+    (is (float-nan-p (float-remainder single-float-positive-infinity 1f0)))
     (is (float-nan-p (float-remainder 1f0 0f0)))))
 
 (test float-remainder.nan
@@ -1264,7 +1326,7 @@
                 (cl-ieee-754::make-single-float #x7f800007))))
   (is (eql -1d0 (float-nan-get-payload 1d0)))
   (is (eql -1d0 (float-nan-get-payload 0d0)))
-  (is (eql -1d0 (float-nan-get-payload ext:double-float-positive-infinity)))
+  (is (eql -1d0 (float-nan-get-payload double-float-positive-infinity)))
   (is (eql -1f0 (float-nan-get-payload 1f0))))
 
 (test float-nan-set-payload
@@ -1290,7 +1352,7 @@
     (is (eql 0d0 (funcall fn -1d0)))
     (is (eql 0d0 (funcall fn (float (ash 1 51) 1d0))))
     (is (eql 0d0 (funcall fn 1d300)))
-    (is (eql 0d0 (funcall fn ext:double-float-positive-infinity)))
+    (is (eql 0d0 (funcall fn double-float-positive-infinity)))
     (is (eql 0d0 (funcall fn (cl-ieee-754::make-double-float
                               #x7ff8000000000000))))
     (is (eql 0f0 (funcall fn 2.25f0)))

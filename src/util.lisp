@@ -86,41 +86,52 @@
 ;;; SINGLE-FLOAT-BITS
 ;;;
 ;;;   Return the bits of a single-float as an integer
-(defun single-float-bits (x)
-  "Return the bits of a single-float as a signed integer"
-  (declare (single-float x))
-  #+cmucl
-  (kernel::single-float-bits x))
-
+;;;
 ;;; MAKE-SINGLE-FLOAT
 ;;;
 ;;;   Create a single-float from a 32-bit signed integer.
-(defun make-single-float (bits)
-  "Create a single-float from a 32-bit signed integer"
-  (declare (type (signed-byte 32) bits))
-  #+cmucl
-  (kernel::make-single-float bits))
-
+;;;
 ;;; DOUBLE-FLOAT-BITS
 ;;;
 ;;;   Return the bits of a double-float as an integer
-(defun double-float-bits (x)
-  "Return the bits of a double-float as a signed integer"
-  (declare (double-float x))
-  #+cmucl
-  (multiple-value-bind (hi lo)
-      (kernel::double-float-bits x)
-    (logior (ash hi 32)
-            lo)))
-
+;;;
 ;;; MAKE-DOUBLE-FLOAT
 ;;;
 ;;;   Create a single-float from a 32-bit signed integer.
-(defun make-double-float (bits)
-  "Create a single-float from a 32-bit signed integer"
-  (declare (type (signed-byte 64) bits))
-  #+cmucl
-  (let ((lo (ldb (byte 32 0) bits))
-        (hi (ash bits -32)))
-    (kernel::make-double-float hi lo)))
 
+#+cmucl
+(progn
+  (defun single-float-bits (x)
+    (kernel::single-float-bits x))
+  (defun double-float-bits (x)
+    (multiple-value-bind (hi lo)
+        (kernel::double-float-bits x)
+      (logior (ash hi 32) lo)))
+  (defun make-single-float (bits)
+    (kernel:make-single-float bits))
+  (defun make-double-float (bits)
+    (kernel:make-double-float (ash bits -32)
+                              (ldb (byte 32 0) bits))))
+
+#+ccl
+(progn
+  (defun single-float-bits (x)
+    (let ((u (ccl::single-float-bits x)))
+      (if (logbitp 31 u)
+          (- u (ash 1 32))
+          u)))
+  (defun double-float-bits (x)
+    (multiple-value-bind (hi lo)
+        (ccl::double-float-bits x)
+      (let ((u (logior (ash hi 32) lo)))
+        (if (logbitp 63 u)
+            (- u (ash 1 64))
+            u))))
+  (defun make-single-float (bits)
+    (ccl::host-single-float-from-unsigned-byte-32
+     (ldb (byte 32 0) bits)))
+  (defun make-double-float (bits)
+    (ccl::double-float-from-bits (ldb (byte 32 32) bits)
+                                 (ldb (byte 32 0) bits))))
+
+  
