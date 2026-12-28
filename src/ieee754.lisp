@@ -336,7 +336,7 @@
            (float-fminimum-mag x y)))))
 
 (defun float-fmaximum (x y)
-  "Return the greater of the floats X and Y (IEEE 754 amximum, C
+  "Return the greater of the floats X and Y (IEEE 754 maximum, C
   fmaximum).  -0 is treated as less than +0.  If either argument is a
   NaN, return a quiet NaN, signaling invalid if either is a signaling
   NaN."
@@ -391,7 +391,7 @@
   "Return whichever of the floats X and Y has the greater absolute value,
   treating a NaN as missing data (IEEE 754 maximumMagnitudeNumber, C
   fmaximum_mag_num).  If the absolute values are equal, return
-  (FLOAT-FMINIMUM X Y), so that the negative value is chosen.  If
+  (FLOAT-FMAXIMUM X Y), so that the positive value is chosen.  If
   exactly one argument is a NaN, return the other.  If both are NaNs,
   return a quiet NaN.  Signal invalid if either argument is a signaling
   NaN, even when the other argument is returned."
