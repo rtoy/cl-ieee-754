@@ -12,6 +12,8 @@ After loading the package, you can run the tests using:
 (ql:quickload "ieee754/tests")
 (asdf:test-system "ieee754")
 ```
+The tests use fiveam so using quicklisp is the easiest way to make
+fiveam available.
 
 ## Functions
 
