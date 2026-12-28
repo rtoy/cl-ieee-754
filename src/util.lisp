@@ -135,3 +135,35 @@
                                  (ldb (byte 32 0) bits))))
 
   
+#+ecl
+(progn
+  (ffi:clines "#include <fenv.h>")
+  (defun single-float-bits (x)
+    (declare (single-float x))
+    (ffi:c-inline (x) (:float) :int32-t
+      "{ union { float f; int32_t i; } u; u.f = #0; @(return) = u.i; }"))
+  (defun double-float-bits (x)
+    (declare (double-float x))
+    (ffi:c-inline (x) (:double) :int64-t
+      "{ union { double d; int64_t i; } u; u.d = #0; @(return) = u.i; }"))
+  ;; ECL's float boxing compares the value with zero, which signals
+  ;; invalid for a signaling NaN, so box with the traps held.
+  (defun make-single-float (bits)
+    (let ((b (ldb (byte 32 0) bits)))
+      (ffi:c-inline (b) (:uint32-t) :object
+        "{ union { float f; uint32_t i; } u; fenv_t env;
+           u.i = #0;
+           feholdexcept(&env);
+           @(return) = ecl_make_single_float(u.f);
+           fesetenv(&env); }")))
+  (defun make-double-float (bits)
+    (let ((b (ldb (byte 64 0) bits)))
+      (ffi:c-inline (b) (:uint64-t) :object
+        "{ union { double d; uint64_t i; } u; fenv_t env;
+           u.i = #0;
+           feholdexcept(&env);
+           @(return) = ecl_make_double_float(u.d);
+           fesetenv(&env); }"))))
+
+
+  
