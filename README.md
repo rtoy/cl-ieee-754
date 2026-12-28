@@ -340,10 +340,18 @@ division-by-zero.
 
 Return the exponent of *x* as an integer (IEEE 754 logB with an
 integer result, C `ilogb`).  This is the same value as `float-logb`
-for a finite, nonzero *x*, so `(float-ilogb 5d0)` is `2`.  For a zero,
-an infinity or a NaN, signal invalid and return `+fp-ilogb0+` for a
-zero, `(1- (expt 2 31))` for an infinity, and `+fp-ilogbnan+` for a
-NaN, as C does.  Both constants are `(- (expt 2 31))`, the values of
+for a finite, nonzero *x*, so `(float-ilogb 5d0)` is `2`.  The result
+for a finite, nonzero *x* is in these ranges:
+
+| format | normal | subnormal |
+|---|---|---|
+| single-float | −126 to 127 | −149 to −127 |
+| double-float | −1022 to 1023 | −1074 to −1023 |
+
+For a zero, an infinity or a NaN, signal invalid and return
+`+fp-ilogb0+` for a zero, `(1- (expt 2 31))` for an infinity, and
+`+fp-ilogbnan+` for a NaN, as C does.  These are all outside the
+ranges above.  Both constants are `(- (expt 2 31))`, the values of
 C's `FP_ILOGB0` and `FP_ILOGBNAN` on x86-64 with glibc.
 
 ---

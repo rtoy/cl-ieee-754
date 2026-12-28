@@ -626,9 +626,13 @@
 (defun float-ilogb (x)
   "Return the exponent of the float X as an integer (IEEE 754 logB with
   an integer result, C ilogb).  This is the same value as FLOAT-LOGB
-  for a finite, nonzero X.  For a zero, an infinity or a NaN, signal
-  invalid and return +FP-ILOGB0+ for a zero, (1- (EXPT 2 31)) for an
-  infinity, and +FP-ILOGBNAN+ for a NaN, as C does."
+  for a finite, nonzero X: from -126 to 127 for a normal single-float,
+  from -149 to -127 for a subnormal single-float, from -1022 to 1023
+  for a normal double-float, and from -1074 to -1023 for a subnormal
+  double-float.  For a zero, an infinity or a NaN, signal invalid and
+  return +FP-ILOGB0+ for a zero, (1- (EXPT 2 31)) for an infinity, and
+  +FP-ILOGBNAN+ for a NaN, as C does.  These are all outside the range
+  for finite values."
   (declare (float x))
   (cond ((or (float-nan-p x) (float-infinity-p x) (zerop x))
          (%signal-invalid-operation
