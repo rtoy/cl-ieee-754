@@ -165,5 +165,17 @@
            @(return) = ecl_make_double_float(u.d);
            fesetenv(&env); }"))))
 
+#+sbcl
+(progn
+  (defun single-float-bits (x)
+    (sb-kernel:single-float-bits x))
+  (defun double-float-bits (x)
+    (logior (ash (sb-kernel:double-float-high-bits x) 32)
+            (sb-kernel:double-float-low-bits x)))
+  (defun make-single-float (bits)
+    (sb-kernel:make-single-float bits))
+  (defun make-double-float (bits)
+    (sb-kernel:make-double-float (ash bits -32)
+                                 (ldb (byte 32 0) bits))))
 
   

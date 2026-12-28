@@ -60,6 +60,9 @@
   #+cmucl
   `(ext:with-float-traps-masked ,traps
      ,@body)
+  #+sbcl
+  `(sb-int:with-float-traps-masked ,traps
+     ,@body)
   #+ccl
   (let ((old (gensym)))
     `(let ((,old (ccl:get-fpu-mode)))
@@ -106,6 +109,14 @@
            (funcall thunk)
            (getf (ext:get-floating-point-modes) :accrued-exceptions))
       (ext:set-floating-point-modes :accrued-exceptions saved)))
+  #+sbcl
+  (let ((saved (getf (sb-int:get-floating-point-modes) :accrued-exceptions)))
+    (unwind-protect
+         (progn
+           (sb-int:set-floating-point-modes :accrued-exceptions '())
+           (funcall thunk)
+           (getf (sb-int:get-floating-point-modes) :accrued-exceptions))
+      (sb-int:set-floating-point-modes :accrued-exceptions saved)))
   #+ccl
   (let ((saved (ccl::%get-mxcsr-status)))
     (unwind-protect
@@ -140,6 +151,13 @@
               (ext:set-floating-point-modes :rounding-mode ,mode)
               ,@body)
          (ext:set-floating-point-modes :rounding-mode ,saved)))
+    #+sbcl
+    `(let ((,saved (getf (sb-int:get-floating-point-modes) :rounding-mode)))
+       (unwind-protect
+            (progn
+              (sb-int:set-floating-point-modes :rounding-mode ,mode)
+              ,@body)
+         (sb-int:set-floating-point-modes :rounding-mode ,saved)))
     #+ccl
     `(let ((,saved (getf (ccl:get-fpu-mode) :rounding-mode)))
        (unwind-protect
