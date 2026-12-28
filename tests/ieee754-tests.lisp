@@ -96,6 +96,13 @@
   `(with-traps-masked (:invalid)
      ,@body))
 
+(defmacro with-failure-expected-on ((&rest features) &body body)
+  "Expect failures in BODY on implementations with any of FEATURES."
+  `(with-failure-expected ((if (uiop:featurep '(:or ,@features))
+                               'failure
+                               nil))
+     ,@body))
+
 (defun accrued-exceptions (thunk)
   "Call THUNK with the accrued exceptions cleared, and return the
   exceptions it accrued."
@@ -1227,8 +1234,7 @@
                             *single-float-round-ties-away*))))
 
 (deftest test-float-round-ties-away.negative-zero ()
-  (with-failure-expected (#+(or cmucl ccl ecl) 'failure
-                          #-(or cmucl ccl ecl) nil)
+  (with-failure-expected-on (:cmucl :ccl :ecl)
     (is (null (round-failures #'float-round-ties-away
                               *double-float-round-ties-away-negative-zero*)))
     (is (null (round-failures #'float-round-ties-away
@@ -1254,7 +1260,7 @@
 ;; the rounding addition is cleared by the exact subtraction after it.
 ;; ECL 21.2.1 keeps the flag.  The failure is expected on ECL.
 (deftest test-float-round-exact.inexact ()
-  (with-failure-expected (#+ecl 'failure #-ecl nil)
+  (with-failure-expected-on (:ecl)
     (dolist (x (list 0.3d0 -0.3d0 2.5d0 -2.5d0 4503599627370495.5d0
                      least-positive-double-float 2.5f0))
       (is (member :inexact (accrued-exceptions
