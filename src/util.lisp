@@ -2,6 +2,13 @@
 
 (in-package #:cl-ieee-754)
 
+(defmacro define-constant (name value &optional doc)
+  "Like DEFCONSTANT, but keep the existing value of NAME if it is
+  already bound.  For values such as byte specifiers that are not EQL
+  when recomputed."
+  `(defconstant ,name (if (boundp ',name) (symbol-value ',name) ,value)
+     ,@(when doc (list doc))))
+
 ;;; IEEE 754 binary32 constants describing the format.
 (defconstant +binary32-k+ 32
   "Number of bits in a 32-bit float")
@@ -19,13 +26,13 @@
   "Number of bits in the significand of a 32-bit float excluding the
   hidden bit")
 
-(defconstant +binary32-sign-byte+ (byte 1 31)
+(define-constant +binary32-sign-byte+ (byte 1 31)
   "The sign bit of a 32-bit float")
-(defconstant +binary32-exponent-byte+ (byte 8 23)
+(define-constant +binary32-exponent-byte+ (byte 8 23)
   "The bits of the exponent for a 32-bit float")
-(defconstant +binary32-significand-byte+ (byte 23 0)
+(define-constant +binary32-significand-byte+ (byte 23 0)
   "The bits of the significand for a 32-bit float")
-(defconstant +binary32-quiet-bit-byte+ (byte 1 22)
+(define-constant +binary32-quiet-bit-byte+ (byte 1 22)
   "The quiet bit for NaN for a 32-bit float")
 
 (defconstant +binary32-biased-exponent-max+
@@ -49,13 +56,13 @@
   "Number of bits in the significand of a 64-bit float excluding the
   hidden bit")
 
-(defconstant +binary64-sign-byte+ (byte 1 63)
+(define-constant +binary64-sign-byte+ (byte 1 63)
   "The sign bit of a 64-bit float")
-(defconstant +binary64-exponent-byte+ (byte 11 52)
+(define-constant +binary64-exponent-byte+ (byte 11 52)
   "The bits of the exponent for a 64-bit float")
-(defconstant +binary64-significand-byte+ (byte 52 0)
+(define-constant +binary64-significand-byte+ (byte 52 0)
   "The bits of the significand for a 64-bit float")
-(defconstant +binary64-quiet-bit-byte+ (byte 1 51)
+(define-constant +binary64-quiet-bit-byte+ (byte 1 51)
   "The quiet bit for NaN for a 64-bit float")
 
 (defconstant +binary64-biased-exponent-max+
