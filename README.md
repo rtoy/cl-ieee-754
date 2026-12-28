@@ -1,4 +1,4 @@
-# Cl IEEE-754
+# CL IEEE-754
 
 ## How to Use
 
