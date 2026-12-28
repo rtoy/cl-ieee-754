@@ -15,6 +15,19 @@ After loading the package, you can run the tests using:
 The tests use fiveam so using quicklisp is the easiest way to make
 fiveam available.
 
+### Supported implementations
+
+| implementation | status | notes |
+|---|---|---|
+| CMUCL | supported | `float-round-ties-away` fails for negative values that round to zero, because `ftruncate` loses the sign of -0 (fixed by CMUCL issue #761) |
+| CCL | supported | same `ftruncate` failure |
+| ECL | supported | same `ftruncate` failure; `float-round-exact` can't signal inexact on ECL 24.5, because compiled floating-point operations clear the accrued exception flags |
+| SBCL | supported | all tests pass |
+| CLISP | not supported | no signed zeros, infinities or NaNs |
+| GCL | not supported | `eql`, `float-sign` and the reader ignore the sign of -0; no ASDF 3 |
+
+The library requires signed zeros, infinities and NaNs be supported by Lisp.
+
 ## Functions
 
 IEEE 754 operations on `single-float` and `double-float`. Functions
