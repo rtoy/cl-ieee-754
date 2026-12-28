@@ -336,6 +336,18 @@ division-by-zero.
 
 ---
 
+#### `float-ilogb` *x*
+
+Return the exponent of *x* as an integer (IEEE 754 logB with an
+integer result, C `ilogb`).  This is the same value as `float-logb`
+for a finite, nonzero *x*, so `(float-ilogb 5d0)` is `2`.  For a zero,
+an infinity or a NaN, signal invalid and return `+fp-ilogb0+` for a
+zero, `(1- (expt 2 31))` for an infinity, and `+fp-ilogbnan+` for a
+NaN, as C does.  Both constants are `(- (expt 2 31))`, the values of
+C's `FP_ILOGB0` and `FP_ILOGBNAN` on x86-64 with glibc.
+
+---
+
 #### `float-scalb` *x* *n*
 
 Return *x* * 2^*n* for the float *x* and the integer *n*, rounded once

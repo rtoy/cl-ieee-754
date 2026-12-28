@@ -7,6 +7,12 @@
   "Return (+ X X), so that a signaling NaN X signals invalid."
   (+ x x))
 
+(declaim (notinline %signal-invalid-operation))
+(defun %signal-invalid-operation (inf)
+  "Return (- INF INF).  INF must be an infinity, so that this signals
+  invalid."
+  (- inf inf))
+
 (declaim (notinline %signal-underflow))
 (defun %signal-underflow (tiny)
   "Signal underflow.  TINY MUST be the least positive float."
@@ -571,6 +577,29 @@
                   ;; Non-exceptional case:  return R.
                   r))))))
 
+(defun %float-exponent (x)
+  "Return the unbiased exponent of the finite, nonzero float X as an
+  integer, as if its significand were normalized to [1, 2)."
+  (etypecase x
+    (single-float
+     (let* ((bits (single-float-bits x))
+            (e (ldb +binary32-exponent-byte+ bits)))
+       ;; For non-zero (biased) exponent, return the unbiased
+       ;; exponent.  Otherwise we have a subnormal number and need to
+       ;; adjust the exponent by the number of significant bits in the
+       ;; significand.
+       (if (zerop e)
+           (- (integer-length (ldb +binary32-significand-byte+ bits))
+              (- +binary32-p+ +binary32-emin+))
+           (- e +binary32-bias+))))
+    (double-float
+     (let* ((bits (double-float-bits x))
+            (e (ldb +binary64-exponent-byte+ bits)))
+       (if (zerop e)
+           (- (integer-length (ldb +binary64-significand-byte+ bits))
+              (- +binary64-p+ +binary64-emin+))
+           (- e +binary64-bias+))))))
+
 (defun float-logb (x)
   "Return the exponent of the float X as a float of the same format
   (IEEE 754 logB, C logb).  This is the unbiased exponent of X, as if
@@ -592,29 +621,25 @@
          ;; are disabled.
          (/ -1 (float-abs x)))
         (t
-         (etypecase x
-           (single-float
-            (let* ((bits (single-float-bits x))
-                   (e (ldb +binary32-exponent-byte+ bits)))
-              ;; For non-zero (biased) exponent, return the unbiased
-              ;; exponent.  Otherwise we have a subnormal number and
-              ;; need to adjust the exponent by the number of
-              ;; significant bits in the significand.
-              (float (if (zerop e)
-                         (- (integer-length
-                             (ldb +binary32-significand-byte+ bits))
-                            (- +binary32-p+ +binary32-emin+))
-                         (- e +binary32-bias+))
-                     1f0)))
-           (double-float
-            (let* ((bits (double-float-bits x))
-                   (e (ldb +binary64-exponent-byte+ bits)))
-              (float (if (zerop e)
-                         (- (integer-length
-                             (ldb +binary64-significand-byte+ bits))
-                            (- +binary64-p+ +binary64-emin+))
-                         (- e +binary64-bias+))
-                     1d0)))))))
+         (float (%float-exponent x) x))))
+
+(defun float-ilogb (x)
+  "Return the exponent of the float X as an integer (IEEE 754 logB with
+  an integer result, C ilogb).  This is the same value as FLOAT-LOGB
+  for a finite, nonzero X.  For a zero, an infinity or a NaN, signal
+  invalid and return +FP-ILOGB0+ for a zero, (1- (EXPT 2 31)) for an
+  infinity, and +FP-ILOGBNAN+ for a NaN, as C does."
+  (declare (float x))
+  (cond ((or (float-nan-p x) (float-infinity-p x) (zerop x))
+         (%signal-invalid-operation
+          (etypecase x
+            (single-float (make-single-float #x7f800000))
+            (double-float (make-double-float #x7ff0000000000000))))
+         (cond ((float-nan-p x) +fp-ilogbnan+)
+               ((float-infinity-p x) (1- (expt 2 31)))
+               (t +fp-ilogb0+)))
+        (t
+         (%float-exponent x))))
 
 (defun float-scalb (x n)
   "Return X * 2^N for the float X and the integer N, rounded once to

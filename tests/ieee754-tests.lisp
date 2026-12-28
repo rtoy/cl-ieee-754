@@ -1040,6 +1040,53 @@
 (test float-logb.nan
   (check-next-nan #'float-logb))
 
+;;; float-ilogb
+
+(test float-ilogb.values
+  (is (eql 0 (float-ilogb 1f0)))
+  (is (eql 0 (float-ilogb 1d0)))
+  (is (eql 1 (float-ilogb 2d0)))
+  (is (eql -1 (float-ilogb 0.5d0)))
+  (is (eql -1 (float-ilogb 0.75d0)))
+  (is (eql 2 (float-ilogb 5d0)))
+  (is (eql 3 (float-ilogb -8d0)))
+  (is (eql 2 (float-ilogb 5f0))))
+
+(test float-ilogb.limits
+  (is (eql 127 (float-ilogb most-positive-single-float)))
+  (is (eql -126 (float-ilogb least-positive-normalized-single-float)))
+  (is (eql -127 (float-ilogb (cl-ieee-754::make-single-float #x007fffff))))
+  (is (eql -149 (float-ilogb least-positive-single-float)))
+  (is (eql -149 (float-ilogb least-negative-single-float)))
+  (is (eql 1023 (float-ilogb most-positive-double-float)))
+  (is (eql -1022 (float-ilogb least-positive-normalized-double-float)))
+  (is (eql -1023 (float-ilogb (cl-ieee-754::make-double-float
+                               #x000fffffffffffff))))
+  (is (eql -1074 (float-ilogb least-positive-double-float)))
+  (is (eql -1074 (float-ilogb least-negative-double-float))))
+
+(test float-ilogb.special
+  (dolist (x (list 0d0 -0d0 0f0
+                   double-float-positive-infinity
+                   double-float-negative-infinity
+                   single-float-positive-infinity))
+    (signals floating-point-invalid-operation (float-ilogb x)))
+  (dolist (nan (append *double-float-quiet-nans* *double-float-signaling-nans*
+                       *single-float-quiet-nans* *single-float-signaling-nans*))
+    (signals floating-point-invalid-operation (float-ilogb nan)))
+  (with-invalid-masked
+    (is (eql +fp-ilogb0+ (float-ilogb 0d0)))
+    (is (eql +fp-ilogb0+ (float-ilogb -0d0)))
+    (is (eql +fp-ilogb0+ (float-ilogb -0f0)))
+    (is (eql (1- (expt 2 31))
+             (float-ilogb double-float-positive-infinity)))
+    (is (eql (1- (expt 2 31))
+             (float-ilogb single-float-negative-infinity)))
+    (dolist (nan (append *double-float-quiet-nans*
+                         *double-float-signaling-nans*
+                         *single-float-quiet-nans*))
+      (is (eql +fp-ilogbnan+ (float-ilogb nan))))))
+
 ;;; float-scalb
 
 (test float-scalb.values

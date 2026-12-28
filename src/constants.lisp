@@ -77,3 +77,10 @@
 ;; used, But Old MIPS and PA-RISC used 0.
 (defconstant +float-quiet-bit-value+ 1
   "The value of the NaN quiet bit that denots a quiet NaN")
+
+;;; Values returned by FLOAT-ILOGB for a zero and a NaN, as C's
+;;; FP_ILOGB0 and FP_ILOGBNAN are on x86-64 with glibc.
+(defconstant +fp-ilogb0+ (- (expt 2 31))
+  "The value of FLOAT-ILOGB for a zero")
+(defconstant +fp-ilogbnan+ (- (expt 2 31))
+  "The value of FLOAT-ILOGB for a NaN")
