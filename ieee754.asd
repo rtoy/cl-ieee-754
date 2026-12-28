@@ -12,12 +12,10 @@
 
 (defsystem "ieee754/tests"
   :description "Tests for ieee754"
-  :depends-on ("ieee754" "fiveam")
+  :depends-on ("ieee754" "try")
   :pathname "tests/"
   :components ((:file "ieee754-tests"))
   :perform (test-op (o c)
-             (uiop:symbol-call :fiveam :run!
-                               (uiop:find-symbol* :ieee754-tests
-                                                  :ieee754-tests))))
+             (uiop:symbol-call :ieee754-tests :run-tests)))
 
 

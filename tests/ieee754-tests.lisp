@@ -1,10 +1,8 @@
 (defpackage "IEEE754-TESTS"
-  (:use "COMMON-LISP" "FIVEAM" "CL-IEEE-754"))
+  (:use "COMMON-LISP" "TRY" "CL-IEEE-754"))
 
 (in-package "IEEE754-TESTS")
 
-(def-suite ieee754-tests)
-(in-suite ieee754-tests)
 
 ;;; Portability.  The infinities, trap masking, accrued exception
 ;;; flags and rounding mode are implementation-specific.
@@ -354,112 +352,112 @@
           *double-float-nans*))
 
 
-(test float-nan-p.single.nan
+(deftest test-float-nan-p.single.nan ()
   (is (null (remove-if #'float-nan-p *single-float-nans*))))
 
-(test float-nan-p.single.not-nan
+(deftest test-float-nan-p.single.not-nan ()
   (is (null (remove-if-not #'float-nan-p *single-float-non-nans*))))
 
-(test float-nan-p.double.nan
+(deftest test-float-nan-p.double.nan ()
   (is (null (remove-if #'float-nan-p *double-float-nans*))))
 
-(test float-nan-p.double.not-nan
+(deftest test-float-nan-p.double.not-nan ()
   (is (null (remove-if-not #'float-nan-p *double-float-non-nans*))))
 
-(test float-signaling-nan-p.single.signaling
+(deftest test-float-signaling-nan-p.single.signaling ()
   (is (null (remove-if #'float-signaling-nan-p
                        *single-float-signaling-nans*))))
 
-(test float-signaling-nan-p.single.quiet
+(deftest test-float-signaling-nan-p.single.quiet ()
   (is (null (remove-if-not #'float-signaling-nan-p
                            *single-float-quiet-nans*))))
 
-(test float-signaling-nan-p.single.not-nan
+(deftest test-float-signaling-nan-p.single.not-nan ()
   (is (null (remove-if-not #'float-signaling-nan-p
                            *single-float-non-nans*))))
 
-(test float-signaling-nan-p.double.signaling
+(deftest test-float-signaling-nan-p.double.signaling ()
   (is (null (remove-if #'float-signaling-nan-p
                        *double-float-signaling-nans*))))
 
-(test float-signaling-nan-p.double.quiet
+(deftest test-float-signaling-nan-p.double.quiet ()
   (is (null (remove-if-not #'float-signaling-nan-p
                            *double-float-quiet-nans*))))
 
-(test float-signaling-nan-p.double.not-nan
+(deftest test-float-signaling-nan-p.double.not-nan ()
   (is (null (remove-if-not #'float-signaling-nan-p
                            *double-float-non-nans*))))
 
-(test float-infinity-p.single.infinity
+(deftest test-float-infinity-p.single.infinity ()
   (is (null (remove-if #'float-infinity-p *single-float-infinities*))))
 
-(test float-infinity-p.single.finite
+(deftest test-float-infinity-p.single.finite ()
   (is (null (remove-if-not #'float-infinity-p *single-float-finites*))))
 
-(test float-infinity-p.single.nan
+(deftest test-float-infinity-p.single.nan ()
   (is (null (remove-if-not #'float-infinity-p *single-float-nans*))))
 
-(test float-infinity-p.double.infinity
+(deftest test-float-infinity-p.double.infinity ()
   (is (null (remove-if #'float-infinity-p *double-float-infinities*))))
 
-(test float-infinity-p.double.finite
+(deftest test-float-infinity-p.double.finite ()
   (is (null (remove-if-not #'float-infinity-p *double-float-finites*))))
 
-(test float-infinity-p.double.nan
+(deftest test-float-infinity-p.double.nan ()
   (is (null (remove-if-not #'float-infinity-p *double-float-nans*))))
 
-(test float-finite-p.single.finite
+(deftest test-float-finite-p.single.finite ()
   (is (null (remove-if #'float-finite-p *single-float-finites*))))
 
-(test float-finite-p.single.infinity
+(deftest test-float-finite-p.single.infinity ()
   (is (null (remove-if-not #'float-finite-p *single-float-infinities*))))
 
-(test float-finite-p.single.nan
+(deftest test-float-finite-p.single.nan ()
   (is (null (remove-if-not #'float-finite-p *single-float-nans*))))
 
-(test float-finite-p.double.finite
+(deftest test-float-finite-p.double.finite ()
   (is (null (remove-if #'float-finite-p *double-float-finites*))))
 
-(test float-finite-p.double.infinity
+(deftest test-float-finite-p.double.infinity ()
   (is (null (remove-if-not #'float-finite-p *double-float-infinities*))))
 
-(test float-finite-p.double.nan
+(deftest test-float-finite-p.double.nan ()
   (is (null (remove-if-not #'float-finite-p *double-float-nans*))))
 
-(test float-normal-p.single.normal
+(deftest test-float-normal-p.single.normal ()
   (is (null (remove-if #'float-normal-p *single-float-normals*))))
 
-(test float-normal-p.single.not-normal
+(deftest test-float-normal-p.single.not-normal ()
   (is (null (remove-if-not #'float-normal-p
                            (append *single-float-zeros*
                                    *single-float-subnormals*
                                    *single-float-infinities*
                                    *single-float-nans*)))))
 
-(test float-normal-p.double.normal
+(deftest test-float-normal-p.double.normal ()
   (is (null (remove-if #'float-normal-p *double-float-normals*))))
 
-(test float-normal-p.double.not-normal
+(deftest test-float-normal-p.double.not-normal ()
   (is (null (remove-if-not #'float-normal-p
                            (append *double-float-zeros*
                                    *double-float-subnormals*
                                    *double-float-infinities*
                                    *double-float-nans*)))))
 
-(test float-subnormal-p.single.subnormal
+(deftest test-float-subnormal-p.single.subnormal ()
   (is (null (remove-if #'float-subnormal-p *single-float-subnormals*))))
 
-(test float-subnormal-p.single.not-subnormal
+(deftest test-float-subnormal-p.single.not-subnormal ()
   (is (null (remove-if-not #'float-subnormal-p
                            (append *single-float-zeros*
                                    *single-float-normals*
                                    *single-float-infinities*
                                    *single-float-nans*)))))
 
-(test float-subnormal-p.double.subnormal
+(deftest test-float-subnormal-p.double.subnormal ()
   (is (null (remove-if #'float-subnormal-p *double-float-subnormals*))))
 
-(test float-subnormal-p.double.not-subnormal
+(deftest test-float-subnormal-p.double.not-subnormal ()
   (is (null (remove-if-not #'float-subnormal-p
                            (append *double-float-zeros*
                                    *double-float-normals*
@@ -479,7 +477,7 @@
                             positive))))
              values))
 
-(test float-class.single
+(deftest test-float-class.single ()
   (is (null (float-class-failures *single-float-zeros*
                                   :positive-zero :negative-zero)))
   (is (null (float-class-failures *single-float-subnormals*
@@ -493,7 +491,7 @@
   (is (null (float-class-failures *single-float-signaling-nans*
                                   :signaling-nan :signaling-nan))))
 
-(test float-class.double
+(deftest test-float-class.double ()
   (is (null (float-class-failures *double-float-zeros*
                                   :positive-zero :negative-zero)))
   (is (null (float-class-failures *double-float-subnormals*
@@ -520,11 +518,11 @@
                      do (push (list i j) failures)))
     (nreverse failures)))
 
-(test float-total-order.single
+(deftest test-float-total-order.single ()
   (is (null (total-order-failures #'float-total-order
                                   *single-float-total-order*))))
 
-(test float-total-order.double
+(deftest test-float-total-order.double ()
   (is (null (total-order-failures #'float-total-order
                                   *double-float-total-order*))))
 
@@ -537,17 +535,17 @@
                         (float-total-order-mag -x x))))
              values))
 
-(test float-total-order-mag.single
+(deftest test-float-total-order-mag.single ()
   (let ((positive (subseq *single-float-total-order* 11)))
     (is (null (total-order-failures #'float-total-order-mag positive)))
     (is (null (magnitude-failures positive)))))
 
-(test float-total-order-mag.double
+(deftest test-float-total-order-mag.double ()
   (let ((positive (subseq *double-float-total-order* 11)))
     (is (null (total-order-failures #'float-total-order-mag positive)))
     (is (null (magnitude-failures positive)))))
 
-(test float-fminimum.numbers
+(deftest test-float-fminimum.numbers ()
   (is (eql 1d0 (float-fminimum 1d0 2d0)))
   (is (eql 1d0 (float-fminimum 2d0 1d0)))
   (is (eql -1d0 (float-fminimum -1d0 1d0)))
@@ -557,7 +555,7 @@
   (is (eql 1d0
            (float-fminimum double-float-positive-infinity 1d0))))
 
-(test float-fmaximum.numbers
+(deftest test-float-fmaximum.numbers ()
   (is (eql 2d0 (float-fmaximum 1d0 2d0)))
   (is (eql 2d0 (float-fmaximum 2d0 1d0)))
   (is (eql 1d0 (float-fmaximum -1d0 1d0)))
@@ -567,19 +565,19 @@
   (is (eql 1d0
            (float-fmaximum double-float-negative-infinity 1d0))))
 
-(test float-fminimum.zeros
+(deftest test-float-fminimum.zeros ()
   (is (eql -0d0 (float-fminimum 0d0 -0d0)))
   (is (eql -0d0 (float-fminimum -0d0 0d0)))
   (is (eql -0f0 (float-fminimum 0f0 -0f0)))
   (is (eql -0f0 (float-fminimum -0f0 0f0))))
 
-(test float-fmaximum.zeros
+(deftest test-float-fmaximum.zeros ()
   (is (eql 0d0 (float-fmaximum 0d0 -0d0)))
   (is (eql 0d0 (float-fmaximum -0d0 0d0)))
   (is (eql 0f0 (float-fmaximum 0f0 -0f0)))
   (is (eql 0f0 (float-fmaximum -0f0 0f0))))
 
-(test float-fminimum.quiet-nan
+(deftest test-float-fminimum.quiet-nan ()
   (dolist (nan *double-float-quiet-nans*)
     (is (float-nan-p (float-fminimum nan 1d0)))
     (is (float-nan-p (float-fminimum 1d0 nan)))
@@ -588,7 +586,7 @@
     (is (float-nan-p (float-fminimum nan 1f0)))
     (is (float-nan-p (float-fminimum 1f0 nan)))))
 
-(test float-fmaximum.quiet-nan
+(deftest test-float-fmaximum.quiet-nan ()
   (dolist (nan *double-float-quiet-nans*)
     (is (float-nan-p (float-fmaximum nan 1d0)))
     (is (float-nan-p (float-fmaximum 1d0 nan)))
@@ -597,19 +595,19 @@
     (is (float-nan-p (float-fmaximum nan 1f0)))
     (is (float-nan-p (float-fmaximum 1f0 nan)))))
 
-(test float-fminimum.signaling-nan
+(deftest test-float-fminimum.signaling-nan ()
   (dolist (nan *double-float-signaling-nans*)
-    (signals floating-point-invalid-operation (float-fminimum nan 1d0))
-    (signals floating-point-invalid-operation (float-fminimum 1d0 nan))
+    (signals (floating-point-invalid-operation) (float-fminimum nan 1d0))
+    (signals (floating-point-invalid-operation) (float-fminimum 1d0 nan))
     (with-invalid-masked
       (let ((r (float-fminimum nan 1d0)))
         (is (and (float-nan-p r)
                  (not (float-signaling-nan-p r))))))))
 
-(test float-fmaximum.signaling-nan
+(deftest test-float-fmaximum.signaling-nan ()
   (dolist (nan *double-float-signaling-nans*)
-    (signals floating-point-invalid-operation (float-fmaximum nan 1d0))
-    (signals floating-point-invalid-operation (float-fmaximum 1d0 nan))
+    (signals (floating-point-invalid-operation) (float-fmaximum nan 1d0))
+    (signals (floating-point-invalid-operation) (float-fmaximum 1d0 nan))
     (with-invalid-masked
       (let ((r (float-fmaximum nan 1d0)))
         (is (and (float-nan-p r)
@@ -624,8 +622,8 @@
     (is (float-nan-p (funcall fn 1d0 nan)))
     (is (float-nan-p (funcall fn nan nan))))
   (dolist (nan *double-float-signaling-nans*)
-    (signals floating-point-invalid-operation (funcall fn nan 1d0))
-    (signals floating-point-invalid-operation (funcall fn 1d0 nan))
+    (signals (floating-point-invalid-operation) (funcall fn nan 1d0))
+    (signals (floating-point-invalid-operation) (funcall fn 1d0 nan))
     (with-invalid-masked
       (let ((r (funcall fn nan 1d0)))
         (is (and (float-nan-p r)
@@ -641,8 +639,8 @@
     (is (eql -0d0 (funcall fn nan -0d0)))
     (is (float-nan-p (funcall fn nan nan))))
   (dolist (nan *double-float-signaling-nans*)
-    (signals floating-point-invalid-operation (funcall fn nan 1d0))
-    (signals floating-point-invalid-operation (funcall fn 1d0 nan))
+    (signals (floating-point-invalid-operation) (funcall fn nan 1d0))
+    (signals (floating-point-invalid-operation) (funcall fn 1d0 nan))
     (with-invalid-masked
       (is (eql 1d0 (funcall fn nan 1d0)))
       (is (eql 1d0 (funcall fn 1d0 nan)))
@@ -652,29 +650,29 @@
 
 ;;; -num
 
-(test float-fminimum-num.numbers
+(deftest test-float-fminimum-num.numbers ()
   (is (eql 1d0 (float-fminimum-num 1d0 2d0)))
   (is (eql 1d0 (float-fminimum-num 2d0 1d0)))
   (is (eql -1d0 (float-fminimum-num -1d0 1d0)))
   (is (eql -0d0 (float-fminimum-num 0d0 -0d0)))
   (is (eql -0d0 (float-fminimum-num -0d0 0d0))))
 
-(test float-fmaximum-num.numbers
+(deftest test-float-fmaximum-num.numbers ()
   (is (eql 2d0 (float-fmaximum-num 1d0 2d0)))
   (is (eql 2d0 (float-fmaximum-num 2d0 1d0)))
   (is (eql 1d0 (float-fmaximum-num -1d0 1d0)))
   (is (eql 0d0 (float-fmaximum-num 0d0 -0d0)))
   (is (eql 0d0 (float-fmaximum-num -0d0 0d0))))
 
-(test float-fminimum-num.nan
+(deftest test-float-fminimum-num.nan ()
   (check-nan-missing #'float-fminimum-num))
 
-(test float-fmaximum-num.nan
+(deftest test-float-fmaximum-num.nan ()
   (check-nan-missing #'float-fmaximum-num))
 
 ;;; -mag
 
-(test float-fminimum-mag.numbers
+(deftest test-float-fminimum-mag.numbers ()
   (is (eql 2d0 (float-fminimum-mag 2d0 -3d0)))
   (is (eql 2d0 (float-fminimum-mag -3d0 2d0)))
   (is (eql -2d0 (float-fminimum-mag 2d0 -2d0)))
@@ -683,7 +681,7 @@
   (is (eql -0d0 (float-fminimum-mag -0d0 0d0)))
   (is (eql 1d0 (float-fminimum-mag double-float-negative-infinity 1d0))))
 
-(test float-fmaximum-mag.numbers
+(deftest test-float-fmaximum-mag.numbers ()
   (is (eql -3d0 (float-fmaximum-mag 2d0 -3d0)))
   (is (eql -3d0 (float-fmaximum-mag -3d0 2d0)))
   (is (eql 2d0 (float-fmaximum-mag 2d0 -2d0)))
@@ -693,15 +691,15 @@
   (is (eql double-float-negative-infinity
            (float-fmaximum-mag double-float-negative-infinity 1d0))))
 
-(test float-fminimum-mag.nan
+(deftest test-float-fminimum-mag.nan ()
   (check-nan-propagates #'float-fminimum-mag))
 
-(test float-fmaximum-mag.nan
+(deftest test-float-fmaximum-mag.nan ()
   (check-nan-propagates #'float-fmaximum-mag))
 
 ;;; -mag-num
 
-(test float-fminimum-mag-num.numbers
+(deftest test-float-fminimum-mag-num.numbers ()
   (is (eql 2d0 (float-fminimum-mag-num 2d0 -3d0)))
   (is (eql 2d0 (float-fminimum-mag-num -3d0 2d0)))
   (is (eql -2d0 (float-fminimum-mag-num 2d0 -2d0)))
@@ -709,7 +707,7 @@
   (is (eql -0d0 (float-fminimum-mag-num 0d0 -0d0)))
   (is (eql -0d0 (float-fminimum-mag-num -0d0 0d0))))
 
-(test float-fmaximum-mag-num.numbers
+(deftest test-float-fmaximum-mag-num.numbers ()
   (is (eql -3d0 (float-fmaximum-mag-num 2d0 -3d0)))
   (is (eql -3d0 (float-fmaximum-mag-num -3d0 2d0)))
   (is (eql 2d0 (float-fmaximum-mag-num 2d0 -2d0)))
@@ -717,10 +715,10 @@
   (is (eql 0d0 (float-fmaximum-mag-num 0d0 -0d0)))
   (is (eql 0d0 (float-fmaximum-mag-num -0d0 0d0))))
 
-(test float-fminimum-mag-num.nan
+(deftest test-float-fminimum-mag-num.nan ()
   (check-nan-missing #'float-fminimum-mag-num))
 
-(test float-fmaximum-mag-num.nan
+(deftest test-float-fmaximum-mag-num.nan ()
   (check-nan-missing #'float-fmaximum-mag-num))
 
 (defun bits (x)
@@ -746,7 +744,7 @@
                  (= (bits (funcall op x)) (funcall expected x)))
              values))
 
-(test float-negate
+(deftest test-float-negate ()
   (flet ((expected (x)
            (logxor (bits x) (sign-bit x))))
     (is (null (sign-op-failures #'float-negate #'expected
@@ -754,7 +752,7 @@
     (is (null (sign-op-failures #'float-negate #'expected
                                 *double-float-all*)))))
 
-(test float-negate.involution
+(deftest test-float-negate.involution ()
   (flet ((expected (x) (bits x)))
     (let ((negate-twice #'(lambda (x) (float-negate (float-negate x)))))
       (is (null (sign-op-failures negate-twice #'expected
@@ -762,7 +760,7 @@
       (is (null (sign-op-failures negate-twice #'expected
                                   *double-float-all*))))))
 
-(test float-abs
+(deftest test-float-abs ()
   (is (null (sign-op-failures #'float-abs #'magnitude-bits
                               *single-float-all*)))
   (is (null (sign-op-failures #'float-abs #'magnitude-bits
@@ -782,7 +780,7 @@
             (push (list x y) failures)))))
     (nreverse failures)))
 
-(test float-copy-sign
+(deftest test-float-copy-sign ()
   (let ((single-signs (list 1f0 -1f0 0f0 -0f0
                             (first *single-float-quiet-nans*)
                             (second *single-float-quiet-nans*)
@@ -898,7 +896,6 @@
 
 (defparameter *double-float-round-ties-away*
   (list (list 0d0 0d0)
-        (list -0d0 -0d0)
         (list 1d0 1d0)
         (list 0.5d0 1d0)
         (list 1.5d0 2d0)
@@ -907,11 +904,8 @@
         (list -2.5d0 -3d0)
         (list 2.4d0 2d0)
         (list 2.6d0 3d0)
-        (list -0.4d0 -0d0)
         (list (float-next-down 0.5d0) 0d0)
-        (list (- (float-next-down 0.5d0)) -0d0)
         (list least-positive-double-float 0d0)
-        (list least-negative-double-float -0d0)
         (list 4503599627370495.5d0 4503599627370496d0)
         (list -4503599627370495.5d0 -4503599627370496d0)
         (list 4503599627370496d0 4503599627370496d0)
@@ -925,19 +919,29 @@
 
 (defparameter *single-float-round-ties-away*
   (list (list 0f0 0f0)
-        (list -0f0 -0f0)
         (list 0.5f0 1f0)
         (list 2.5f0 3f0)
         (list -2.5f0 -3f0)
-        (list -0.4f0 -0f0)
         (list (float-next-down 0.5f0) 0f0)
-        (list least-negative-single-float -0f0)
         (list 8388607.5f0 8388608f0)
         (list -8388607.5f0 -8388608f0)
         (list 8388609f0 8388609f0)
         (list most-positive-single-float most-positive-single-float)
         (list single-float-negative-infinity
               single-float-negative-infinity)))
+
+;; Negative values that round to zero.  These are separate because
+;; FTRUNCATE loses the sign of -0 on CMUCL (issue #761), CCL and ECL.
+(defparameter *double-float-round-ties-away-negative-zero*
+  (list (list -0d0 -0d0)
+        (list -0.4d0 -0d0)
+        (list (- (float-next-down 0.5d0)) -0d0)
+        (list least-negative-double-float -0d0)))
+
+(defparameter *single-float-round-ties-away-negative-zero*
+  (list (list -0f0 -0f0)
+        (list -0.4f0 -0f0)
+        (list least-negative-single-float -0f0)))
 
 (defparameter *round-exact-cases*
   ;; X, then the result rounding to nearest, toward zero, toward
@@ -962,18 +966,18 @@
         (list 2.5f0 2f0 2f0 3f0 2f0)
         (list -0.3f0 -0f0 -0f0 -0f0 -1f0)))
 
-(test float-next-up.values
+(deftest test-float-next-up.values ()
   (is (null (next-failures #'float-next-up *single-float-next-up* 32)))
   (is (null (next-failures #'float-next-up *double-float-next-up* 64))))
 
-(test float-next-down.values
+(deftest test-float-next-down.values ()
   (is (null (next-failures #'float-next-down *single-float-next-down* 32)))
   (is (null (next-failures #'float-next-down *double-float-next-down* 64))))
 
-(test float-next-up.nan
+(deftest test-float-next-up.nan ()
   (check-next-nan #'float-next-up))
 
-(test float-next-down.nan
+(deftest test-float-next-down.nan ()
   (check-next-nan #'float-next-down))
 
 (defun check-next-nan (fn)
@@ -986,7 +990,7 @@
                (not (float-signaling-nan-p r))))))
   (dolist (nan (append *single-float-signaling-nans*
                        *double-float-signaling-nans*))
-    (signals floating-point-invalid-operation (funcall fn nan))
+    (signals (floating-point-invalid-operation) (funcall fn nan))
     (with-invalid-masked
       (let ((r (funcall fn nan)))
         (is (and (float-nan-p r)
@@ -994,7 +998,7 @@
 
 ;;; float-logb
 
-(test float-logb.values
+(deftest test-float-logb.values ()
   (is (eql 0f0 (float-logb 1f0)))
   (is (eql 0d0 (float-logb 1d0)))
   (is (eql 1d0 (float-logb 2d0)))
@@ -1004,7 +1008,7 @@
   (is (eql 3d0 (float-logb -8d0)))
   (is (eql 2f0 (float-logb 5f0))))
 
-(test float-logb.limits
+(deftest test-float-logb.limits ()
   (is (eql 127f0 (float-logb most-positive-single-float)))
   (is (eql -126f0 (float-logb least-positive-normalized-single-float)))
   (is (eql -127f0 (float-logb (cl-ieee-754::make-single-float #x007fffff))))
@@ -1017,7 +1021,7 @@
   (is (eql -1074d0 (float-logb least-positive-double-float)))
   (is (eql -1074d0 (float-logb least-negative-double-float))))
 
-(test float-logb.infinity
+(deftest test-float-logb.infinity ()
   (is (eql single-float-positive-infinity
            (float-logb single-float-positive-infinity)))
   (is (eql single-float-positive-infinity
@@ -1027,22 +1031,22 @@
   (is (eql double-float-positive-infinity
            (float-logb double-float-negative-infinity))))
 
-(test float-logb.zero
-  (signals division-by-zero (float-logb 0d0))
-  (signals division-by-zero (float-logb -0d0))
-  (signals division-by-zero (float-logb 0f0))
+(deftest test-float-logb.zero ()
+  (signals (division-by-zero) (float-logb 0d0))
+  (signals (division-by-zero) (float-logb -0d0))
+  (signals (division-by-zero) (float-logb 0f0))
   (with-traps-masked (:divide-by-zero)
     (is (eql double-float-negative-infinity (float-logb 0d0)))
     (is (eql double-float-negative-infinity (float-logb -0d0)))
     (is (eql single-float-negative-infinity (float-logb 0f0)))
     (is (eql single-float-negative-infinity (float-logb -0f0)))))
 
-(test float-logb.nan
+(deftest test-float-logb.nan ()
   (check-next-nan #'float-logb))
 
 ;;; float-scalb
 
-(test float-scalb.values
+(deftest test-float-scalb.values ()
   (is (eql 2d0 (float-scalb 1d0 1)))
   (is (eql 1.25d0 (float-scalb 5d0 -2)))
   (is (eql 5d0 (float-scalb 5d0 0)))
@@ -1050,7 +1054,7 @@
   (is (eql least-positive-normalized-double-float (float-scalb 1d0 -1022)))
   (is (eql (scale-float 1d0 1023) (float-scalb 1d0 1023))))
 
-(test float-scalb.subnormal
+(deftest test-float-scalb.subnormal ()
   (with-traps-masked (:underflow :inexact)
     (is (eql least-positive-double-float (float-scalb 1d0 -1074)))
     (is (eql least-positive-single-float (float-scalb 1f0 -149)))
@@ -1059,7 +1063,7 @@
     (is (eql (* 2 least-positive-double-float) (float-scalb 2.5d0 -1074)))
     (is (eql (* 2 least-positive-single-float) (float-scalb 1.5f0 -149)))))
 
-(test float-scalb.large-n
+(deftest test-float-scalb.large-n ()
   ;; These need more than one scaling step.
   (is (eql (scale-float 1d0 1023)
            (float-scalb least-positive-double-float 2097)))
@@ -1070,9 +1074,9 @@
   (is (eql least-positive-single-float
            (float-scalb (scale-float 1f0 127) -276))))
 
-(test float-scalb.overflow
-  (signals floating-point-overflow (float-scalb 1d0 1024))
-  (signals floating-point-overflow (float-scalb 1f0 128))
+(deftest test-float-scalb.overflow ()
+  (signals (floating-point-overflow) (float-scalb 1d0 1024))
+  (signals (floating-point-overflow) (float-scalb 1f0 128))
   (with-traps-masked (:overflow :inexact)
     (is (eql double-float-positive-infinity (float-scalb 1d0 1024)))
     (is (eql double-float-negative-infinity (float-scalb -1d0 5000)))
@@ -1080,14 +1084,14 @@
              (float-scalb 1d0 (expt 10 30))))
     (is (eql single-float-positive-infinity (float-scalb 1f0 128)))))
 
-(test float-scalb.underflow-to-zero
+(deftest test-float-scalb.underflow-to-zero ()
   (with-traps-masked (:underflow :inexact)
     (is (eql 0d0 (float-scalb 1d0 -5000)))
     (is (eql -0d0 (float-scalb -1d0 -5000)))
     (is (eql 0d0 (float-scalb 1d0 (- (expt 10 30)))))
     (is (eql -0f0 (float-scalb -1f0 -500)))))
 
-(test float-scalb.special
+(deftest test-float-scalb.special ()
   (is (eql double-float-positive-infinity
            (float-scalb double-float-positive-infinity -5000)))
   (is (eql double-float-negative-infinity
@@ -1096,11 +1100,11 @@
   (is (eql -0d0 (float-scalb -0d0 -5000)))
   (is (eql -0f0 (float-scalb -0f0 1000))))
 
-(test float-scalb.nan
+(deftest test-float-scalb.nan ()
   (check-next-nan #'(lambda (x) (float-scalb x 3))))
 
 
-(test float-next-after.direction
+(deftest test-float-next-after.direction ()
   (is (eql (float-next-up 1d0) (float-next-after 1d0 2d0)))
   (is (eql (float-next-down 1d0) (float-next-after 1d0 0d0)))
   (is (eql (float-next-up 1f0) (float-next-after 1f0 2f0)))
@@ -1112,7 +1116,7 @@
   (is (eql least-negative-double-float (float-next-after 0d0 -1d0)))
   (is (eql least-negative-double-float (float-next-after -0d0 -1d0))))
 
-(test float-next-after.equal
+(deftest test-float-next-after.equal ()
   (is (eql 1d0 (float-next-after 1d0 1d0)))
   (is (eql -0d0 (float-next-after 0d0 -0d0)))
   (is (eql 0d0 (float-next-after -0d0 0d0)))
@@ -1121,14 +1125,14 @@
            (float-next-after double-float-positive-infinity
                              double-float-positive-infinity))))
 
-(test float-next-after.overflow
-  (signals floating-point-overflow
+(deftest test-float-next-after.overflow ()
+  (signals (floating-point-overflow)
     (float-next-after most-positive-double-float
                       double-float-positive-infinity))
-  (signals floating-point-overflow
+  (signals (floating-point-overflow)
     (float-next-after most-negative-double-float
                       double-float-negative-infinity))
-  (signals floating-point-overflow
+  (signals (floating-point-overflow)
     (float-next-after most-positive-single-float
                       single-float-positive-infinity))
   (with-traps-masked (:overflow :inexact)
@@ -1139,7 +1143,7 @@
              (float-next-after most-negative-double-float
                                double-float-negative-infinity)))))
 
-(test float-next-after.underflow
+(deftest test-float-next-after.underflow ()
   (with-traps-masked (:underflow :inexact)
     (let ((largest-subnormal (cl-ieee-754::make-double-float
                               #x000fffffffffffff)))
@@ -1159,7 +1163,7 @@
           (is (member :underflow flags))
           (is (member :inexact flags)))))))
 
-(test float-next-after.no-exceptions
+(deftest test-float-next-after.no-exceptions ()
   (dolist (args (list (list 1d0 2d0)
                       (list 1d0 0d0)
                       (list least-positive-normalized-double-float 1d0)
@@ -1168,28 +1172,28 @@
     (is (null (accrued-exceptions
                #'(lambda () (apply #'float-next-after args)))))))
 
-(test float-next-after.nan
+(deftest test-float-next-after.nan ()
   (dolist (nan *double-float-quiet-nans*)
     (is (float-nan-p (float-next-after nan 1d0)))
     (is (float-nan-p (float-next-after 1d0 nan))))
   (dolist (nan *double-float-signaling-nans*)
-    (signals floating-point-invalid-operation (float-next-after nan 1d0))
-    (signals floating-point-invalid-operation (float-next-after 1d0 nan))
+    (signals (floating-point-invalid-operation) (float-next-after nan 1d0))
+    (signals (floating-point-invalid-operation) (float-next-after 1d0 nan))
     (with-invalid-masked
       (let ((r (float-next-after nan 1d0)))
         (is (and (float-nan-p r)
                  (not (float-signaling-nan-p r))))))))
 
 
-(test float-quiet-comparison.numbers
+(deftest test-float-quiet-comparison.numbers ()
   (dolist (entry *quiet-comparison-numbers*)
     (destructuring-bind (x y &rest expected) entry
       (loop for (fn) in *quiet-comparisons*
             for e in expected
             do (is (eq e (not (not (funcall fn x y))))
-                   "~A ~S ~S should be ~S" fn x y e)))))
+                   :ctx ("~A ~S ~S should be ~S" fn x y e))))))
 
-(test float-quiet-comparison.quiet-nan
+(deftest test-float-quiet-comparison.quiet-nan ()
   (dolist (nan (append *double-float-quiet-nans* *single-float-quiet-nans*))
     (let ((one (float 1 nan)))
       (loop for (fn . nan-result) in *quiet-comparisons*
@@ -1197,13 +1201,13 @@
                (is (eq nan-result (not (not (funcall fn one nan)))))
                (is (eq nan-result (not (not (funcall fn nan nan)))))))))
 
-(test float-quiet-comparison.signaling-nan
+(deftest test-float-quiet-comparison.signaling-nan ()
   (dolist (nan (append *double-float-signaling-nans*
                        *single-float-signaling-nans*))
     (let ((one (float 1 nan)))
       (loop for (fn . nan-result) in *quiet-comparisons*
-            do (signals floating-point-invalid-operation (funcall fn nan one))
-               (signals floating-point-invalid-operation (funcall fn one nan))
+            do (signals (floating-point-invalid-operation) (funcall fn nan one))
+               (signals (floating-point-invalid-operation) (funcall fn one nan))
                (with-invalid-masked
                  (is (eq nan-result (not (not (funcall fn nan one)))))
                  (is (eq nan-result (not (not (funcall fn one nan))))))))))
@@ -1216,16 +1220,24 @@
         unless (eql actual expected)
           collect (list x expected actual)))
 
-(test float-round-ties-away.values
+(deftest test-float-round-ties-away.values ()
   (is (null (round-failures #'float-round-ties-away
                             *double-float-round-ties-away*)))
   (is (null (round-failures #'float-round-ties-away
                             *single-float-round-ties-away*))))
 
-(test float-round-ties-away.nan
+(deftest test-float-round-ties-away.negative-zero ()
+  (with-failure-expected (#+(or cmucl ccl ecl) 'failure
+                          #-(or cmucl ccl ecl) nil)
+    (is (null (round-failures #'float-round-ties-away
+                              *double-float-round-ties-away-negative-zero*)))
+    (is (null (round-failures #'float-round-ties-away
+                              *single-float-round-ties-away-negative-zero*)))))
+
+(deftest test-float-round-ties-away.nan ()
   (check-next-nan #'float-round-ties-away))
 
-(test float-round-exact.values
+(deftest test-float-round-exact.values ()
   (loop for mode in '(:nearest :zero :positive-infinity :negative-infinity)
         for i from 0
         do (with-rounding-mode (mode)
@@ -1234,26 +1246,27 @@
                  (let ((x (first case))
                        (expected (nth i (rest case))))
                    (is (eql expected (float-round-exact x))
-                       "~S rounding ~S should be ~S" mode x expected)))))))
+                       :ctx ("~S rounding ~S should be ~S"
+                             mode x expected))))))))
 
 ;; On ECL 24.5.10 this fails: compiled floating-point operations clear
 ;; the accrued exception flags before running, so the inexact flag from
 ;; the rounding addition is cleared by the exact subtraction after it.
-;; ECL 21.2.1 keeps the flag.
-#-ecl
-(test float-round-exact.inexact
-  (dolist (x (list 0.3d0 -0.3d0 2.5d0 -2.5d0 4503599627370495.5d0
-                   least-positive-double-float 2.5f0))
-    (is (member :inexact (accrued-exceptions
-                          #'(lambda () (float-round-exact x))))
-        "~S should signal inexact" x))
+;; ECL 21.2.1 keeps the flag.  The failure is expected on ECL.
+(deftest test-float-round-exact.inexact ()
+  (with-failure-expected (#+ecl 'failure #-ecl nil)
+    (dolist (x (list 0.3d0 -0.3d0 2.5d0 -2.5d0 4503599627370495.5d0
+                     least-positive-double-float 2.5f0))
+      (is (member :inexact (accrued-exceptions
+                            #'(lambda () (float-round-exact x))))
+          :ctx ("~S should signal inexact" x))))
   (dolist (x (list 0d0 -0d0 3d0 -3d0 4503599627370497d0
                    most-positive-double-float
                    double-float-positive-infinity 3f0))
     (is (null (accrued-exceptions
                #'(lambda () (float-round-exact x)))))))
 
-(test float-round-exact.nan
+(deftest test-float-round-exact.nan ()
   (check-next-nan #'float-round-exact))
 
 (defun remainder-oracle (x y)
@@ -1322,13 +1335,13 @@
         unless (eql actual expected)
           collect (list x y expected actual)))
 
-(test float-remainder.values
+(deftest test-float-remainder.values ()
   (is (null (remainder-failures #'float-remainder
                                 *double-float-remainder-cases*)))
   (is (null (remainder-failures #'float-remainder
                                 *single-float-remainder-cases*))))
 
-(test float-remainder.oracle-agrees
+(deftest test-float-remainder.oracle-agrees ()
   (is (null (remainder-failures
              #'remainder-oracle
              (remove-if #'(lambda (case)
@@ -1348,7 +1361,7 @@
             (push (list x y expected actual) failures)))))
     (nreverse failures)))
 
-(test float-remainder.oracle
+(deftest test-float-remainder.oracle ()
   (let ((double-xs (append *double-float-zeros*
                            *double-float-subnormals*
                            *double-float-normals*
@@ -1371,22 +1384,22 @@
     (is (null (remainder-oracle-failures double-xs double-ys)))
     (is (null (remainder-oracle-failures single-xs single-ys)))))
 
-(test float-remainder.invalid
-  (signals floating-point-invalid-operation
+(deftest test-float-remainder.invalid ()
+  (signals (floating-point-invalid-operation)
     (float-remainder double-float-positive-infinity 1d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder double-float-negative-infinity 1d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder 1d0 0d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder 1d0 -0d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder 0d0 0d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder double-float-positive-infinity 0d0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder single-float-positive-infinity 1f0))
-  (signals floating-point-invalid-operation
+  (signals (floating-point-invalid-operation)
     (float-remainder 1f0 0f0))
   (with-invalid-masked
     (is (float-nan-p (float-remainder double-float-positive-infinity 1d0)))
@@ -1395,7 +1408,7 @@
     (is (float-nan-p (float-remainder single-float-positive-infinity 1f0)))
     (is (float-nan-p (float-remainder 1f0 0f0)))))
 
-(test float-remainder.nan
+(deftest test-float-remainder.nan ()
   (check-nan-propagates #'float-remainder))
 
 (defun unsigned-bits (x)
@@ -1403,7 +1416,7 @@
     (single-float (ldb (byte 32 0) (bits x)))
     (double-float (ldb (byte 64 0) (bits x)))))
 
-(test float-nan-get-payload
+(deftest test-float-nan-get-payload ()
   (is (eql 5d0 (float-nan-get-payload
                 (cl-ieee-754::make-double-float #x7ff8000000000005))))
   (is (eql 5d0 (float-nan-get-payload
@@ -1425,7 +1438,7 @@
   (is (eql -1d0 (float-nan-get-payload double-float-positive-infinity)))
   (is (eql -1f0 (float-nan-get-payload 1f0))))
 
-(test float-nan-set-payload
+(deftest test-float-nan-set-payload ()
   (is (= #x7ff8000000000005 (unsigned-bits (float-nan-set-payload 5d0))))
   (is (= #x7ff8000000000000 (unsigned-bits (float-nan-set-payload 0d0))))
   (is (= #x7fffffffffffffff
@@ -1433,7 +1446,7 @@
   (is (= #x7fc00007 (unsigned-bits (float-nan-set-payload 7f0))))
   (is (= #x7fc00000 (unsigned-bits (float-nan-set-payload 0f0)))))
 
-(test float-nan-set-payload-signaling
+(deftest test-float-nan-set-payload-signaling ()
   (is (= #x7ff0000000000005
          (unsigned-bits (float-nan-set-payload-signaling 5d0))))
   (is (= #x7ff7ffffffffffff
@@ -1442,7 +1455,7 @@
   (is (= #x7f800007 (unsigned-bits (float-nan-set-payload-signaling 7f0))))
   (is (float-signaling-nan-p (float-nan-set-payload-signaling 5d0))))
 
-(test float-nan-set-payload.invalid
+(deftest test-float-nan-set-payload.invalid ()
   (dolist (fn (list #'float-nan-set-payload #'float-nan-set-payload-signaling))
     (is (eql 0d0 (funcall fn 1.5d0)))
     (is (eql 0d0 (funcall fn -1d0)))
@@ -1458,7 +1471,7 @@
   (is (eql 0d0 (float-nan-set-payload-signaling 0d0)))
   (is (eql 0f0 (float-nan-set-payload-signaling 0f0))))
 
-(test float-payload.round-trip
+(deftest test-float-payload.round-trip ()
   (dolist (p (list 1d0 2d0 12345d0 (float (1- (ash 1 51)) 1d0)))
     (is (eql p (float-nan-get-payload (float-nan-set-payload p))))
     (is (eql p (float-nan-get-payload (float-nan-set-payload-signaling p)))))
@@ -1466,7 +1479,7 @@
     (is (eql p (float-nan-get-payload (float-nan-set-payload p))))
     (is (eql p (float-nan-get-payload (float-nan-set-payload-signaling p))))))
 
-(test float-payload.no-exceptions
+(deftest test-float-payload.no-exceptions ()
   (dolist (thunk (list #'(lambda () (float-nan-get-payload
                                      (cl-ieee-754::make-double-float
                                       #x7ff0000000000005)))
@@ -1476,3 +1489,10 @@
                        #'(lambda () (float-nan-set-payload-signaling 5d0))
                        #'(lambda () (float-nan-set-payload-signaling 2.25f0))))
     (is (null (accrued-exceptions thunk)))))
+
+(defun run-tests ()
+  "Run all the tests, printing only unexpected results and expected
+  failures."
+  (try (find-package "IEEE754-TESTS")
+       :debug nil
+       :print '(or unexpected (and expected failure))))
