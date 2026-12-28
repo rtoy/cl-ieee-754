@@ -1,5 +1,8 @@
 # CL IEEE-754
 
+IEEE 754 operations on `single-float` and `double-float` for Common
+Lisp.
+
 ## How to Use
 
 To load this package, do:
@@ -26,105 +29,326 @@ fiveam available.
 | CLISP | not supported | no signed zeros, infinities or NaNs |
 | GCL | not supported | `eql`, `float-sign` and the reader ignore the sign of -0; no ASDF 3 |
 
-The library requires signed zeros, infinities and NaNs be supported by Lisp.
+The library requires signed zeros, infinities and NaNs be supported by
+Lisp.
 
 ## Functions
 
-IEEE 754 operations on `single-float` and `double-float`. Functions
-marked *quiet* never signal, even for a signaling NaN. Elsewhere, a
-signaling NaN signals invalid and a quiet NaN is returned.
+All functions are in the `CL-IEEE-754` package and take
+`single-float` or `double-float` arguments.  Unless a description says
+otherwise, a signaling NaN argument signals invalid, and a NaN result
+is a quiet NaN.
 
-These are all functions in the "CL-IEEE-754" package.
+### Classification
 
-### Classification (quiet)
+These examine only the bit pattern of *x*, so they never signal, even
+for a signaling NaN.
 
-| function | IEEE 754 | returns true for |
-|---|---|---|
-| `float-nan-p` | isNaN | any NaN |
-| `float-signaling-nan-p` | isSignaling | a signaling NaN |
-| `float-infinity-p` | isInfinite | ±infinity |
-| `float-finite-p` | isFinite | zero, subnormal or normal |
-| `float-normal-p` | isNormal | a normal number |
-| `float-subnormal-p` | isSubnormal | a subnormal number |
-| `float-class` | class | returns one of ten keywords, `:signaling-nan` … `:positive-infinity` |
+#### `float-nan-p` *x*
 
-### Ordering (quiet)
+Return true if *x* is a quiet or signaling NaN (IEEE 754 isNaN).
 
-| function | IEEE 754 |
+#### `float-signaling-nan-p` *x*
+
+Return true if *x* is a signaling NaN (IEEE 754 isSignaling).
+
+#### `float-infinity-p` *x*
+
+Return true if *x* is positive or negative infinity (IEEE 754
+isInfinite).
+
+#### `float-finite-p` *x*
+
+Return true if *x* is zero, subnormal or normal, that is, neither a
+NaN nor an infinity (IEEE 754 isFinite).
+
+#### `float-normal-p` *x*
+
+Return true if *x* is a normal number, that is, not zero, subnormal,
+infinite or a NaN (IEEE 754 isNormal).
+
+#### `float-subnormal-p` *x*
+
+Return true if *x* is a subnormal (denormal) number (IEEE 754
+isSubnormal).
+
+#### `float-class` *x*
+
+Return the IEEE 754 class of *x* as a keyword (IEEE 754 class).  The
+value is one of
+
+| keyword | class |
 |---|---|
-| `float-total-order` | totalOrder |
-| `float-total-order-mag` | totalOrderMag |
+| `:signaling-nan` | a signaling NaN |
+| `:quiet-nan` | a quiet NaN |
+| `:negative-infinity` | negative infinity |
+| `:negative-normal` | a negative normal number |
+| `:negative-subnormal` | a negative subnormal number |
+| `:negative-zero` | negative zero |
+| `:positive-zero` | positive zero |
+| `:positive-subnormal` | a positive subnormal number |
+| `:positive-normal` | a positive normal number |
+| `:positive-infinity` | positive infinity |
+
+The sign of a NaN does not affect its class.
+
+### Ordering
+
+#### `float-total-order` *x* *y*
+
+Return true if *x* precedes or equals *y* in the IEEE 754 total order
+(totalOrder).  *x* and *y* must be floats of the same format.  The
+order is
+
+    -NaN < -infinity < negative numbers < -0 < +0
+         < positive numbers < +infinity < +NaN
+
+Among NaNs of the same sign, signaling NaNs are nearer to zero than
+quiet NaNs, and otherwise NaNs are ordered by payload.  The comparison
+uses only the bit patterns, so no floating-point exception is
+signaled, even for a signaling NaN.
+
+#### `float-total-order-mag` *x* *y*
+
+Return true if the absolute value of *x* precedes or equals the
+absolute value of *y* in the IEEE 754 total order (totalOrderMag).
+This is `(float-total-order (float-abs x) (float-abs y))`, so the
+order is
+
+    0 < subnormals < normals < infinity < signaling NaNs < quiet NaNs
+
+and *x* and its negation compare equal.  *x* and *y* must be floats of
+the same format.  No floating-point exception is signaled, even for a
+signaling NaN.
 
 ### Comparisons
 
-Quiet for quiet NaNs. A NaN makes `float-quiet-/=` and `float-quiet-unordered` true, and the others false.
+#### `float-quiet-<` *x* *y*
+#### `float-quiet-<=` *x* *y*
+#### `float-quiet->` *x* *y*
+#### `float-quiet->=` *x* *y*
+#### `float-quiet-=` *x* *y*
+#### `float-quiet-/=` *x* *y*
+#### `float-quiet-unordered` *x* *y*
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-quiet-<` | compareQuietLess | `isless` |
-| `float-quiet-<=` | compareQuietLessEqual | `islessequal` |
-| `float-quiet->` | compareQuietGreater | `isgreater` |
-| `float-quiet->=` | compareQuietGreaterEqual | `isgreaterequal` |
-| `float-quiet-=` | compareQuietEqual | `==` |
-| `float-quiet-/=` | compareQuietNotEqual | `!=` |
-| `float-quiet-unordered` | compareQuietUnordered | `isunordered` |
+Compare *x* and *y* without signaling for a quiet NaN (IEEE 754
+compareQuietLess, compareQuietLessEqual, compareQuietGreater,
+compareQuietGreaterEqual, compareQuietEqual, compareQuietNotEqual and
+compareQuietUnordered).  If neither argument is a NaN, the result is
+that of `<`, `<=`, `>`, `>=`, `=` or `/=`, and `float-quiet-unordered`
+returns false.  If either argument is a NaN, `float-quiet-/=` and
+`float-quiet-unordered` return true and the others return false.  A
+signaling NaN signals invalid.  -0 and +0 compare equal.
+
+These correspond to C's `isless`, `islessequal`, `isgreater`,
+`isgreaterequal`, `==`, `!=` and `isunordered`.  CL's `<`, `<=`, `>`
+and `>=` are IEEE's signaling comparisons, which signal invalid for
+any NaN.
 
 ### Minimum and maximum
 
--0 is less than +0. `-num` versions treat a NaN as missing data. `-mag` versions compare absolute values, with ties going to the plain version.
+#### `float-fminimum` *x* *y*
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-fminimum`, `float-fmaximum` | minimum, maximum | `fminimum`, `fmaximum` |
-| `float-fminimum-num`, `float-fmaximum-num` | minimumNumber, maximumNumber | `fminimum_num`, `fmaximum_num` |
-| `float-fminimum-mag`, `float-fmaximum-mag` | minimumMagnitude, maximumMagnitude | `fminimum_mag`, `fmaximum_mag` |
-| `float-fminimum-mag-num`, `float-fmaximum-mag-num` | minimumMagnitudeNumber, maximumMagnitudeNumber | `fminimum_mag_num`, `fmaximum_mag_num` |
+Return the lesser of *x* and *y* (IEEE 754 minimum, C `fminimum`).
+-0 is treated as less than +0.  If either argument is a NaN, return a
+quiet NaN, signaling invalid if either is a signaling NaN.
 
-### Sign operations (quiet)
+#### `float-fmaximum` *x* *y*
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-negate` | negate | |
-| `float-abs` | abs | `fabs` |
-| `float-copy-sign` | copySign | `copysign` |
+Return the greater of *x* and *y* (IEEE 754 maximum, C `fmaximum`).
+-0 is treated as less than +0.  If either argument is a NaN, return a
+quiet NaN, signaling invalid if either is a signaling NaN.
+
+#### `float-fminimum-num` *x* *y*
+
+Return the lesser of *x* and *y*, treating a NaN as missing data (IEEE
+754 minimumNumber, C `fminimum_num`).  -0 is treated as less than +0.
+If exactly one argument is a NaN, return the other.  If both are NaNs,
+return a quiet NaN.  Signal invalid if either argument is a signaling
+NaN, even when the other argument is returned.
+
+#### `float-fmaximum-num` *x* *y*
+
+Return the greater of *x* and *y*, treating a NaN as missing data
+(IEEE 754 maximumNumber, C `fmaximum_num`).  -0 is treated as less
+than +0.  If exactly one argument is a NaN, return the other.  If both
+are NaNs, return a quiet NaN.  Signal invalid if either argument is a
+signaling NaN, even when the other argument is returned.
+
+#### `float-fminimum-mag` *x* *y*
+
+Return whichever of *x* and *y* has the lesser absolute value (IEEE
+754 minimumMagnitude, C `fminimum_mag`).  If the absolute values are
+equal, return `(float-fminimum x y)`, so that the negative value is
+chosen.  If either argument is a NaN, return a quiet NaN, signaling
+invalid if either is a signaling NaN.
+
+#### `float-fmaximum-mag` *x* *y*
+
+Return whichever of *x* and *y* has the greater absolute value (IEEE
+754 maximumMagnitude, C `fmaximum_mag`).  If the absolute values are
+equal, return `(float-fmaximum x y)`, so that the positive value is
+chosen.  If either argument is a NaN, return a quiet NaN, signaling
+invalid if either is a signaling NaN.
+
+#### `float-fminimum-mag-num` *x* *y*
+
+Return whichever of *x* and *y* has the lesser absolute value,
+treating a NaN as missing data (IEEE 754 minimumMagnitudeNumber, C
+`fminimum_mag_num`).  If the absolute values are equal, return
+`(float-fminimum x y)`, so that the negative value is chosen.  If
+exactly one argument is a NaN, return the other.  If both are NaNs,
+return a quiet NaN.  Signal invalid if either argument is a signaling
+NaN, even when the other argument is returned.
+
+#### `float-fmaximum-mag-num` *x* *y*
+
+Return whichever of *x* and *y* has the greater absolute value,
+treating a NaN as missing data (IEEE 754 maximumMagnitudeNumber, C
+`fmaximum_mag_num`).  If the absolute values are equal, return
+`(float-fmaximum x y)`, so that the positive value is chosen.  If
+exactly one argument is a NaN, return the other.  If both are NaNs,
+return a quiet NaN.  Signal invalid if either argument is a signaling
+NaN, even when the other argument is returned.
+
+### Sign operations
+
+These change only the sign bit, even for a NaN, so a NaN's payload is
+preserved and no floating-point exception is signaled, even for a
+signaling NaN.
+
+#### `float-negate` *x*
+
+Return *x* with its sign bit inverted (IEEE 754 negate).  Unlike
+`(- x)`, this works for a signaling NaN.  `(float-negate 0d0)` is
+`-0d0`.
+
+#### `float-abs` *x*
+
+Return *x* with its sign bit cleared (IEEE 754 abs, C `fabs`).  Unlike
+`(abs x)`, this works for a signaling NaN.  `(float-abs -0d0)` is
+`0d0`.
+
+#### `float-copy-sign` *x* *y*
+
+Return *x* with the sign bit of *y* (IEEE 754 copySign, C `copysign`).
+The result has the format of *x*.  The sign of *y* is taken from its
+sign bit, so it can be a zero or a NaN: `(float-copy-sign 1d0 -0d0)`
+is `-1d0`.
 
 ### Neighbours
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-next-up` | nextUp | `nextup` |
-| `float-next-down` | nextDown | `nextdown` |
-| `float-next-after` | nextafter (1985) | `nextafter`; signals overflow and underflow like C |
+#### `float-next-up` *x*
+
+Return the least float of the format of *x* that is greater than *x*
+(IEEE 754 nextUp, C `nextup`).  `(float-next-up -0d0)` and
+`(float-next-up 0d0)` are both `least-positive-double-float`.  The
+next float after the largest finite value is +infinity, +infinity is
+returned unchanged, and the next float after -infinity is the most
+negative finite value.  No exception is signaled, except that a
+signaling NaN signals invalid.
+
+#### `float-next-down` *x*
+
+Return the greatest float of the format of *x* that is less than *x*
+(IEEE 754 nextDown, C `nextdown`).  This is
+`(float-negate (float-next-up (float-negate x)))`.
+`(float-next-down 0d0)` and `(float-next-down -0d0)` are both
+`least-negative-double-float`.  The next float below the most negative
+finite value is -infinity, -infinity is returned unchanged, and the
+next float below +infinity is the largest finite value.  No exception
+is signaled, except that a signaling NaN signals invalid.
+
+#### `float-next-after` *x* *y*
+
+Return the next float after *x* in the direction of *y*, as C99
+`nextafter` does.  If *x* and *y* are equal, return *y*, so that
+`(float-next-after 0d0 -0d0)` is `-0d0`.  If either argument is a NaN,
+return a quiet NaN, signaling invalid if either is a signaling NaN.
+Unlike `float-next-up` and `float-next-down`, this signals overflow
+and inexact when *x* is finite and the result is infinite, and
+underflow and inexact when the result is subnormal or zero.
 
 ### Exponents
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-logb` | logB | `logb`; returns a float |
-| `float-scalb` | scaleB | `scalbn` |
+#### `float-logb` *x*
+
+Return the exponent of *x* as a float of the same format (IEEE 754
+logB, C `logb`).  This is the unbiased exponent of *x*, as if its
+significand were normalized to [1, 2) and its exponent range were
+unbounded, so it is the floor of log2 |*x*|.  `(float-logb 1d0)` is
+`0d0`, `(float-logb 5d0)` is `2d0`, and
+`(float-logb least-positive-double-float)` is `-1074d0`.  The logb of
+infinity is +infinity, and the logb of zero is -infinity, signaling
+division-by-zero.
+
+#### `float-scalb` *x* *n*
+
+Return *x* * 2^*n* for the float *x* and the integer *n*, rounded once
+to the format of *x* in the current rounding mode (IEEE 754 scaleB, C
+`scalbn`).  *n* can be any integer.  Overflow, underflow and inexact
+are signaled as for a single multiplication, so the result is exact
+unless it overflows or is subnormal.  Infinities and zeros are
+returned unchanged.
 
 ### Rounding and remainder
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-round-ties-away` | roundToIntegralTiesToAway | `round` |
-| `float-round-exact` | roundToIntegralExact | `rint` |
-| `float-remainder` | remainder | `remainder`; exact for all inputs |
+#### `float-round-ties-away` *x*
 
-## Payloads (quiet)
+Round *x* to the nearest integer, rounding ties away from zero (IEEE
+754 roundToIntegralTiesToAway, C `round`).  Return a float of the same
+format with the sign of *x*, so `(float-round-ties-away 2.5d0)` is
+`3d0` and `(float-round-ties-away -0.4d0)` is `-0d0`.  Infinities are
+returned unchanged.  Unlike IEEE roundToIntegralTiesToAway, this may
+signal inexact when *x* is not an integer.
 
-A payload is the NaN's trailing significand without the quiet bit: 22 bits for single, 51 for double. Payloads are passed as integer-valued floats.
+#### `float-round-exact` *x*
 
-| function | IEEE 754 | C |
-|---|---|---|
-| `float-get-payload` | getPayload | `getpayload`; -1 if not a NaN |
-| `float-set-payload` | setPayload | `setpayload`; a quiet NaN, or +0 if the payload is invalid |
-| `float-set-payload-signaling` | setPayloadSignaling | `setpayloadsig`; a signaling NaN, or +0 if the payload is invalid (including 0) |
+Round *x* to an integer in the current rounding mode, signaling
+inexact if the result differs from *x* (IEEE 754 roundToIntegralExact,
+C `rint`).  Return a float of the same format with the sign of *x*.
+In the default round-to-nearest mode, ties are rounded to even, so
+`(float-round-exact 2.5d0)` is `2d0` and `(float-round-exact -0.3d0)`
+is `-0d0`.  Infinities are returned unchanged.
+
+#### `float-remainder` *x* *y*
+
+Return the IEEE 754 remainder of *x* and *y* (C `remainder`).  This is
+*x* - *n* * *y*, where *n* is the integer nearest *x*/*y*, with ties
+rounded to even, so `(float-remainder 5d0 3d0)` is `-1d0` and
+`(float-remainder 5d0 2d0)` is `1d0`.  The result is always exact, and
+its absolute value is at most |*y*|/2.  A zero result has the sign of
+*x*.  If *y* is infinite and *x* is finite, return *x*.  If *x* is
+infinite or *y* is zero, return a quiet NaN, signaling invalid.
+
+### NaN payloads
+
+A payload is a NaN's trailing significand without the quiet bit: 22
+bits for single-float, 51 for double-float.  Payloads are passed as
+integer-valued floats.  These functions never signal.
+
+#### `float-nan-get-payload` *x*
+
+Return the payload of the NaN *x* as a float of the same format, or -1
+if *x* is not a NaN (IEEE 754 getPayload, C `getpayload`).
+
+#### `float-nan-set-payload` *p*
+
+Return a positive quiet NaN whose payload is the integer value of the
+float *p*, in the format of *p*, or +0 if *p* is not a valid payload
+(IEEE 754 setPayload, C `setpayload`).
+
+#### `float-nan-set-payload-signaling` *p*
+
+Return a positive signaling NaN whose payload is the integer value of
+the float *p*, in the format of *p*, or +0 if *p* is not a valid
+payload (IEEE 754 setPayloadSignaling, C `setpayloadsig`).  A payload
+of 0 is not valid, since that would be an infinity.
 
 ## Porting
 
-To port this to other lisps, the lispp needs to provide several
-functions:
+All implementation-specific code is in `src/port.lisp`.  To port this
+to another Lisp, it needs to provide several functions there.
 
 ### Functions to provide
 
@@ -152,12 +376,12 @@ must not quiet it or signal.
 
 ### Tests
 
-The tests also use CMUCL extensions, which would need equivalents:
+The portability section at the start of `tests/ieee754-tests.lisp`
+defines what the tests need from the implementation, with a branch
+for each supported Lisp.  A new port needs a branch in each of:
 
-| CMUCL | used for |
+| definition | used for |
 |---|---|
-| `ext:single-float-positive-infinity` and the other three infinity constants | test values |
-| `ext:with-float-traps-masked` | checking results with traps masked |
-| `ext:get-floating-point-modes`, `ext:set-floating-point-modes` | reading accrued exception flags, setting the rounding mode |
-
-
+| `with-traps-masked` | checking results with traps masked |
+| `accrued-exceptions` | reading the accrued exception flags |
+| `with-rounding-mode` | setting the rounding mode |
