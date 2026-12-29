@@ -56,6 +56,35 @@
     (ccl::double-float-from-bits (ldb (byte 32 32) bits)
                                  (ldb (byte 32 0) bits))))
 
+;; Leave this code here for now.  The idea is basically correct, but
+;; (si:bits-single-float #x7f800001) quietly sets the invalid
+;; exception while returning the correct NaN.
+;;
+;; The code below for ecl doesn't have this problem.
+#+(and ecl nil)
+(progn
+  ;; ECL 24.5 and later.  These functions take and return unsigned
+  ;; integers.
+  (defun single-float-bits (x)
+    (declare (single-float x))
+    (let ((bits (si:single-float-bits x)))
+      (if (logbitp 31 bits)
+          (- bits (ash 1 32))
+          bits)))
+  (defun double-float-bits (x)
+    (declare (double-float x))
+    (let ((bits (si:double-float-bits x)))
+      (if (logbitp 63 bits)
+          (- bits (ash 1 64))
+          bits)))
+  (defun make-single-float (bits)
+    (si:bits-single-float (ldb (byte 32 0) bits)))
+  (defun make-double-float (bits)
+    (si:bits-double-float (ldb (byte 64 0) bits))))
+
+;;#+(and ecl #.(cl:if (cl:and (cl:find-package "SI")
+;;                             (cl:find-symbol "BITS-SINGLE-FLOAT" "SI"))
+;;                     '(:or) '(:and)))
 #+ecl
 (progn
   (ffi:clines "#include <fenv.h>")
